@@ -221,6 +221,39 @@ def scrap_flat(level):
 RATINGS = [["S", 300e3], ["A", 60e3], ["B", 10e3], ["C", 1e3], ["D", 0]]
 
 
+# The three droids the Fusion Tank turns into each fusion droid. From the guide at dubtrackr.win/droidex (game version 1.43.3);
+# beebom.com lists 17 of these recipes and they all agree.
+FUSIONS = {
+    "ION PROBE": ["MOUSE", "MOUSE", "ID10"],
+    "QUAD SENTRY": ["R5", "R5", "ID10"],
+    "LFT-3R": ["GONK", "IMPERIAL PROBE", "IMPERIAL PROBE"],
+    "WHL-EX": ["ARG", "MOUSE", "MOUSE"],
+    "ZRO-TEC": ["2BB", "ID10", "ID10"],
+    "BTL-R": ["BDX EXPLORER", "B1 BATTLE", "R9"],
+    "N-UL": ["BB", "GUNRUNNER", "B1 HEAVY"],
+    "STRD-3": ["MPH", "SENATE HOVERCAM", "SENATE HOVERCAM"],
+    "SCRP-R": ["GROUNDMECH", "R6", "GONK"],
+    "BI-BIT": ["EGL", "R9", "R9"],
+    "ARM-CORE": ["B2 HEAVY", "ARG", "ARG"],
+    "OPT-AR": ["B2 SUPER", "R2", "R2"],
+    "RO-TOR": ["BB9", "B1 BATTLE", "PIT"],
+    "FUS-3": ["R7", "B-U4D", "B-U4D"],
+    "QIK-BIT": ["BB9", "GROUNDMECH", "GROUNDMECH"],
+    "HV-EE": ["JO9-4MN", "BB9", "BB9"],
+    "ORB-XL": ["B2-RP", "GUNRUNNER", "CB"],
+    "TOR-Q": ["B2-RP", "KT", "KT"],
+    "RIV-3T": ["KX", "RIC", "IG"],
+    "LUG-G": ["LOADLIFTER", "R5", "ID10"],
+    "LOW-MO": ["LOADLIFTER", "A-LT", "A-LT"],
+    "AXI-POD": ["RIC", "R7", "BDX EXPLORER"],
+    "MO-TRO": ["ECG", "A-LT", "A-LT"],
+    "SKM-MR": ["SNOW MOUSE", "A-LT", "A-LT"],
+    "SRV-O": ["RIC-1200", "B1 HEAVY", "B1 HEAVY"],
+    "X-ONK": ["KX", "KX", "GONK"],
+    "AX-L": ["IG", "IG", "MPH"],
+    "KL-NK": ["RIC", "PZ", "PZ"],
+}
+
 # How many droids the game's Droidex has for each version. Iconics come only as Default.
 DEX_SIZE = {v: 115 if v == "Default" else 101 for v in VARIANTS}
 
@@ -231,4 +264,5 @@ def chart():
              "income": None if "percent" in d or d["type"] == "protocol" else [income_of(n, v) for v in VARIANTS]} for n, d in DROIDS.items()]
     rows.sort(key=lambda r: (-RARITIES.index(r["rarity"]), -(r["income"] or [0])[0], r["name"]))
     return {"rows": rows, "mult": MULT, "ratings": RATINGS,
+            "fusions": [{"name": n, "parts": p} for n, p in FUSIONS.items()],
             "guide": {"start": START_SLOTS, "slots": SLOT_REBIRTHS, "kyber": KYBER_ACTIVE, "price": PRICE}}

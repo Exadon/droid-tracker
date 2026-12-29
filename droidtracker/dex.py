@@ -14,9 +14,7 @@ PAGES = 6
 _X, _Y = (332, 466, 600, 735, 870), (91, 247, 403, 559)  # corners of the places, on the area below made 1000 wide
 _SYMBOL = np.array([[0, 0, 0, 4, 10, 2, 0, 0, 0], [0, 1, 5, 1, 4, 1, 5, 0, 0], [0, 4, 0, 2, 6, 2, 1, 4, 0], [0, 4, 0, 9, 10, 8, 0, 4, 0],
                     [0, 2, 1, 8, 10, 7, 1, 2, 0], [4, 10, 4, 1, 3, 0, 5, 10, 3], [3, 7, 2, 1, 0, 2, 3, 7, 2], [0] * 9]) / 10
-FUSION = {"ION PROBE", "QUAD SENTRY", "LFT-3R", "WHL-EX", "ZRO-TEC", "BTL-R", "STRD-3", "BI-BIT", "OPT-AR", "ARM-CORE", "N-UL", "SCRP-R",
-          "RO-TOR", "FUS-3", "HV-EE", "QIK-BIT", "TOR-Q", "ORB-XL", "LUG-G", "LOW-MO", "RIV-3T", "SKM-MR", "MO-TRO", "AXI-POD",
-          "SRV-O", "X-ONK", "AX-L", "KL-NK", "TDA"}  # of the last two, one is
+FUSION = set(c.FUSIONS)
 
 
 def area(image):

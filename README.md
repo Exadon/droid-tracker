@@ -18,7 +18,7 @@ A fan-made tool for Windows. Not made or approved by Epic Games, Lucasfilm or Di
 - **Swaps**: open the panel of the droid you take out and of the one you put in, as you do anyway. The app follows who went where, also when the old one moves on to another slot, and sees that a second Kyber droid you activate is a twin.
 - **The books**: a full base earns exactly what its droids earn together. After each change the app checks that sum to the last digits. If it is off, it looks for the one twin, resting droid or departed droid that explains it, and changes nothing when more than one answer fits. Iconic numbers show enough digits for this until your base earns about 6.67M/s before multipliers; after that only bigger differences show.
 - **Easy on the game**: one thread, below the game's priority, reads the screen, with quick looks at droids while you move and a full look when you stop, open a menu, or every 12 seconds. Reading on several cores nearly halved the frame rate, so keep it at one.
-- **Tabs**: Overview, Base map, Rebirths and shop, My droids, Droid chart, Droidex, Guide and Settings. Events, alerts and your main numbers stay in view above them.
+- **Tabs**: Overview, Base map, Rebirths and shop, My droids, Droid chart, Droidex, Fusion, Guide and Settings. Events, alerts and your main numbers stay in view above them.
 - **Events**: the top of the page shows the event going on, how long it lasts, its boost, and what your multiplier drops to when it ends.
 - **Droids to get**: every droid the rebirths up to 20 ask for, with its price, the upgrade chips it takes and the chips you have.
 - **Arrival alert**: a sound and a note on the page when one of those droids passes on the conveyor while it is on your screen. Switch it off under Droids to get.
@@ -26,6 +26,7 @@ A fan-made tool for Windows. Not made or approved by Epic Games, Lucasfilm or Di
 - **Worth upgrading** (My droids, and dashed cells in the Droid chart): resting droids and blueprints that would beat your weakest droid at work after an upgrade, with the chips it takes. The game never lists your blueprints, so the app notes the ones you carry; add or remove them by hand if needed.
 - **Scrap station** (Base map): its level, the hits to the next one, and what a hit pays.
 - **Droidex**: press Scan my Droidex and go through its pages in the game; a short note sounds when a page is read. It keeps the game's counts and which droids you collected or miss. The game shows no names for missing droids, so the app works them out from their place, their fusion symbol and the droids it saw in your base.
+- **Fusion**: all 28 recipes with the droids of yours that would go in, what you still miss, and which you can make now. Recipes come from the guide at dubtrackr.win; 17 of them were checked against a second guide.
 - **Guide**: what the rarities, versions, droid types and the game's terms mean, with a search box.
 - **When your base changes**: open the panel of any droid you move and the app follows. If its income stops matching the list, the app names the few droids that may have moved, so you only open those panels.
 - **Following your buttons** (Settings): as a droid's panel closes, the app looks where the mouse is to guess which button you pressed. It goes by a button only after three guesses proved right. It reads no clicks or keys.
