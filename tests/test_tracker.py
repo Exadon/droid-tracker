@@ -1296,7 +1296,8 @@ def test_quick_looks_only_search_for_what_is_needed(t):
     t.on_alert = lambda: rang.append(1)
     t.rebirths, t.path_no = 15, "5"
     t.add("BB9", "Default", status="spare")
-    assert "R7" in t.wanted() and "BB9" not in t.wanted()
+    assert "R7" in t.wanted()
+    assert "BB9" in t.wanted()  # yours is too low, and a better one passing would save the upgrade
     t.see_quick([{"name": "R7", "variant": "Default"}], [])
     t.observe({**NONE, "passing": [{"name": "R7", "variant": "Default"}]})  # the slower look sees it too
     assert rang == [1]

@@ -126,6 +126,13 @@ def rounding(shown):
     return 0.0051 * next((u for u in (1e9, 1e6, 1e3) if shown >= u), 100) / shown
 
 
+def price_of(name, variant):
+    """About what that version costs on the conveyor, or None where its price was never seen."""
+    d = DROIDS[name]
+    times = PRICE.get(d["rarity"], [None] * 9)[VARIANTS.index(variant)]
+    return d["cost"] * times if d.get("cost") and times else None
+
+
 def income_of(name, variant):
     d = DROIDS[name]
     if "percent" in d:

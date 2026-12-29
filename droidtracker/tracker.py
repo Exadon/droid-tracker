@@ -55,6 +55,7 @@ SESSION_BREAK = 3600  # seconds without the game in view before the session tota
 SWAP_TIME = 90  # seconds in which opening one droid and taking out another belong together
 FORGET = 3 * 3600  # seconds after which a spare that can't be in the lounge any more leaves the list
 ALERT_AGAIN, ALERT_AHEAD = 60, 5  # seconds before the same droid may sound again; rebirths ahead
+CHIP_STEPS = 36  # chips come in lumps, so their pace is taken over three hours played
 PAY_STEP, PAY_STEPS, PAY_MIN, PAY_GAP = 300, 12, 900, 180  # seconds; how many steps are kept
 COMPANY_TIME = 90  # seconds from a droid's panel to its name among your companions
 STAY_TIME = 1800  # seconds a droid you left alone counts as still being where it was
@@ -110,6 +111,8 @@ class Tracker:
         self.chip_cut = 0.0  # how much cheaper upgrades are, as a share
         self._cut_guess = None
         self.alerts_on = True
+        self.chip_pay = []  # upgrade chips that came in, the same way
+        self._chip_looks = []
         self.pay = []  # credits that really came in, in steps of five minutes played: [seconds, credits]
         self._pay_looks = []  # the last readings of your credits, as (time, credits)
         self.credits = None
@@ -180,7 +183,7 @@ class Tracker:
         self._heads = {}  # numbers over heads that fit nobody on the list: first and last time, looks, piles
 
     # ---- storage
-    FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "chip_rates", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap", "supers", "runs", "ranks", "flawless")
+    FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "chip_rates", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap", "supers", "runs", "ranks", "flawless", "chip_pay")
 
     def _load(self):
         if self.path.exists():
@@ -259,6 +262,7 @@ class Tracker:
                 self.run_hours += (now - last) / 3600
             changed = self._hud(frame["hud"])
             self._count_pay(now, frame["hud"].get("credits"))
+            self._count_rises(now, frame["hud"].get("chip_count"), self._chip_looks, self.chip_pay, CHIP_STEPS)
             n, cut = frame["hud"].get("chip_count"), frame.get("chip_cut")
             if n is not None:
                 if self._chip_guess is not None and abs(n - self._chip_guess) <= 0.02 * n + 5 and n != self.chip_count:
@@ -425,12 +429,14 @@ class Tracker:
                     near.pop(ident, None)
 
     def _count_pay(self, now, credits):
-        """Adds up every rise of your credits, whatever it came from: piles, missions, contracts. A reading
+        self._count_rises(now, credits, self._pay_looks, self.pay, PAY_STEPS)
+
+    def _count_rises(self, now, value, looks, steps, keep):
+        """Adds up every rise of your credits or chips, whatever it came from: piles, missions, contracts. A reading
         that jumps away and straight back was a misread. Time without readings (a break) does not count."""
-        if credits is None:
+        if value is None:
             return
-        looks = self._pay_looks
-        looks.append((now, credits))
+        looks.append((now, value))
         if len(looks) < 3:
             return
         (t0, a), (t1, b), (_, d) = looks
@@ -440,16 +446,24 @@ class Tracker:
             return
         del looks[0]
         if 0 < t1 - t0 < PAY_GAP:
-            if not self.pay or self.pay[-1][0] >= PAY_STEP:
-                self.pay = self.pay[-PAY_STEPS + 1:] + [[0.0, 0.0]]
-            self.pay[-1][0] += t1 - t0
-            self.pay[-1][1] += max(0, b - a)
+            if not steps or steps[-1][0] >= PAY_STEP:
+                steps[:] = steps[-keep + 1:] + [[0.0, 0.0]]
+            steps[-1][0] += t1 - t0
+            steps[-1][1] += max(0, b - a)
 
     def pay_rate(self):
         """Credits a second over about the last hour played; None until there is enough to go by."""
         seconds = sum(s for s, _ in self.pay)
         got = sum(v for _, v in self.pay)
         return {"rate": got / seconds, "seconds": seconds} if seconds >= PAY_MIN and got else None
+
+    def chip_pace(self):
+        """Upgrade chips a second: what really came in, or only the chip station while too little was seen."""
+        seconds, got = sum(s for s, _ in self.chip_pay), sum(n for _, n in self.chip_pay)
+        if seconds >= PAY_MIN and got:
+            return {"rate": got / seconds, "seconds": seconds}
+        d = next((d for d in self.droids if d["status"] == "chips"), None)
+        return {"rate": (self.chips or self.chip_rate(d["variant"])) / 60, "seconds": None} if d else None
 
     def _see_companions(self, names):
         """The game names your two companions at the bottom of the screen."""
@@ -729,6 +743,7 @@ class Tracker:
         self.slot_override = {t: None for t in c.TYPES}
         self.hive_share, self.run_hours, self.offers = 0.0, 0.0, {}
         self.pay, self._pay_looks, self.chip_count = [], [], None
+        self.chip_pay, self._chip_looks = [], []
         self.credits = self._credit_guess = self._rebirth_guess = None
         self._recheck = self._fresh = self.scanning = False
         self._plain_seen, self._totals, self._companions, self._was = [], [], [], {}
@@ -2242,7 +2257,7 @@ class Tracker:
 
     def _alert_rows(self):
         return {r["name"]: r for r in self.shopping()["rows"]
-                if not r["own"] and r["steps"][0]["rank"] <= self.rebirths + ALERT_AHEAD}
+                if not r["done"] and r["steps"][0]["rank"] <= self.rebirths + ALERT_AHEAD}
 
     def wanted(self):
         """Names worth a quick look at the conveyor; empty while the alert is off."""
@@ -2270,8 +2285,15 @@ class Tracker:
             r = rows.get(o["name"])
             if not r:
                 continue
-            self.alert = {"name": o["name"], "variant": o["variant"], "type": r["type"], "at": now, "rank": r["steps"][0]["rank"],
-                          "need": r["steps"][0]["variant"], "maybe": bool(r["maybe"])}
+            step = r["steps"][0]
+            if r["own"]:  # in too low a version: only a passing one that saves you the upgrade matters
+                tier = c.VARIANTS.index
+                step = next((s for s in r["steps"] if o["variant"] and tier(r["own"]["variant"]) < tier(s["variant"]) <= tier(o["variant"])), None)
+                if not step:
+                    self._passed.pop(o["name"], None)  # its version may only be readable on the next look
+                    continue
+            self.alert = {"name": o["name"], "variant": o["variant"], "type": r["type"], "at": now, "rank": step["rank"],
+                          "need": step["variant"], "maybe": bool(r["maybe"])}
             if self.alerts_on and self.on_alert:
                 self.on_alert()
 
@@ -2322,29 +2344,72 @@ class Tracker:
             rows.append({"rank": rank, "credits": row["credits"], "need": need})
         return rows
 
+    def chip_ways(self, to):
+        """The droids short for the rebirths up to this one that would take chips, and what could save those: one you may
+        still have, buying it in a high enough version, buying a better one to start from, or fusing three alike."""
+        tier, out = c.VARIANTS.index, []
+        for r in self.shopping()["rows"]:
+            steps = [s for s in r["steps"] if s["rank"] <= to and (not r["own"] or tier(s["variant"]) > tier(r["own"]["variant"]))]
+            if not steps:
+                continue
+            need, have = max((s["variant"] for s in steps), key=tier), r["own"] or {"name": r["name"], "variant": "Default"}
+            chips = self.upgrade_chips(have, need)["chips"]
+            if not chips:
+                continue
+            price = lambda v: c.price_of(r["name"], v)
+            buy = next((v for v in c.VARIANTS[tier(need):] if price(v)), None)
+            start = next((v for v in reversed(c.VARIANTS[tier(have["variant"]) + 1:tier(need)]) if price(v)), None)
+            under = c.VARIANTS[tier(need) - 1]
+            count = 2 if have["name"] == r["name"] and have["variant"] == under else 3  # yours can be one of the three
+            maybe = r["maybe"]
+            out.append({"name": r["name"], "type": r["type"], "variant": need, "rank": steps[0]["rank"], "chips": chips, "own": r["own"] and {k: r["own"][k] for k in ("name", "variant")},
+                        "maybe": maybe and {"name": maybe["name"], "variant": maybe["variant"], "ago": maybe["at"]["ago"], "chips": self.upgrade_chips(maybe, need)["chips"]},
+                        "buy": buy and {"variant": buy, "price": price(buy)},
+                        "start": start and {"variant": start, "price": price(start), "chips": self.upgrade_chips({"name": r["name"], "variant": start}, need)["chips"]},
+                        "fuse": {"variant": under, "count": count, "price": count * price(under)} if price(under) else None})
+        return sorted(out, key=lambda w: (w["rank"], -w["chips"]))
+
     def super_plan(self, income):
         """Super rebirth now, or push on? What counts is crystals per hour over the whole run, so a further
         rank is worth it only while it pays more per hour than the run did so far. The permanent credit
-        and XP boosts grow in step with the crystals (2% and 10% for each)."""
+        and XP boosts grow in step with the crystals (2% and 10% for each).
+        A rank takes the longer of earning its credits and earning the chips to upgrade its droids. "quick" is the time
+        if you buy those droids in a high enough version instead, which needs luck on the conveyor."""
         rank = self.rebirths
-        out = {"rank": rank, "hours": self.run_hours, "ready": rank >= SUPER_MIN, "min": SUPER_MIN, "rows": [], "best": None,
+        out = {"rank": rank, "hours": self.run_hours, "ready": rank >= SUPER_MIN, "min": SUPER_MIN, "rows": [], "best": None, "best_quick": None, "pace": None, "ways": [],
                "keeper": next((f"{d['name']} {d['variant']}" for d in self.droids if c.DROIDS[d["name"]].get("rarity") == "Legendary"
                                and c.VARIANTS.index(d["variant"]) >= c.VARIANTS.index("Rainbow")), None)}
         if not out["ready"] or rank > SUPER_KNOWN or not income:
             return out
-        seconds, paid = 0, sum(n for r, n in REBIRTH_NOVA.items() if r <= rank)
-        for r in range(rank, min(rank + 5, SUPER_KNOWN) + 1):
-            row = {"rank": r, "crystals": super_nova(r), "credits": 2 * super_nova(r), "worth_after": None}
+        last, pace = min(rank + 5, SUPER_KNOWN), self.chip_pace()
+        chips = {r["rank"]: r["chips"] for r in self.shopping()["chips"]}
+        ways = self.chip_ways(last)
+        out["pace"] = pace and {**pace, "rate": pace["rate"] * 60}
+        earned = quick = seconds = 0
+        paid = sum(n for r, n in REBIRTH_NOVA.items() if r <= rank)
+        for r in range(rank, last + 1):
+            row = {"rank": r, "crystals": super_nova(r), "credits": 2 * super_nova(r), "worth_after": None,
+                   "chips": max(0, chips.get(r, 0) - (self.chip_count or 0)) if r > rank else 0}
             if r > rank:
                 before = out["rows"][-1]
-                step = max(0, c.REBIRTHS[self.path_no][str(r)]["credits"] - ((self.credits or 0) if r == rank + 1 else 0)) / income
-                seconds, paid = seconds + step, paid + REBIRTH_NOVA.get(r, 0)
+                have, price = (self.credits or 0) if r == rank + 1 else 0, c.REBIRTHS[self.path_no][str(r)]["credits"]
+                buys = sum(w["buy"]["price"] for w in ways if w["rank"] == r and w["buy"])
+                earned += max(0, price - have) / income
+                quick += max(0, price + buys - have) / income
+                wait = row["chips"] / pace["rate"] if pace else 0
+                step, seconds = max(earned, wait) - seconds, max(earned, wait)
+                row["chip_seconds"] = wait if pace else None
+                paid += REBIRTH_NOVA.get(r, 0)
                 # The run must have lasted this long already for one more rank to raise its crystals per hour.
                 more = super_nova(r) + paid - before["all"]
                 row["worth_after"] = max(0, (before["all"] * step / more - before["seconds"]) / 3600)
-            out["rows"].append({**row, "seconds": seconds, "all": super_nova(r) + paid})
+            out["rows"].append({**row, "seconds": seconds, "quick": min(quick, seconds), "earned": earned, "all": super_nova(r) + paid})
         if self.run_hours:
-            out["best"] = max(out["rows"], key=lambda w: w["all"] / (self.run_hours * 3600 + w["seconds"]))["rank"]
+            for key, by in (("best", "seconds"), ("best_quick", "quick")):
+                out[key] = max(out["rows"], key=lambda w: w["all"] / (self.run_hours * 3600 + w[by]))["rank"]
+        # Ways for the ranks worth playing for, or for the first that takes chips.
+        goal = max(out["best_quick"] or 0, min((w["rank"] for w in ways), default=0))
+        out["ways"] = [w for w in ways if w["rank"] <= goal]
         return out
 
     def _gone(self):

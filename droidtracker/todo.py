@@ -28,7 +28,8 @@ def todo(s):
 
     plan, best = (s["rebirth_plan"] or [None])[0], s["super"]["best"]
     if s["super"]["ready"] and best is not None and best <= s["rebirths"]:
-        add("now", f"super {s['rebirths']}", "Super rebirth now", "Playing on earns fewer Nova Crystals an hour than starting over.", "plan super")
+        add("now", f"super {s['rebirths']}", "Super rebirth now", "Playing on earns fewer Nova Crystals an hour than starting over."
+            + (f" Going on to rebirth {s['super']['best_quick']} only pays if you buy its droids in a high enough version." if (s["super"].get("best_quick") or 0) > best else ""), "plan super")
     elif plan:
         rate, short = (s["pay"] or {}).get("rate"), None if s["credits"] is None else plan["credits"] - s["credits"]
         left = None if short is None else 0 if short <= 0 else short / rate if rate else None
