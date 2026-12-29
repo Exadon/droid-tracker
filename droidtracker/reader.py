@@ -226,7 +226,7 @@ def read_chips(boxes):
     """The sign on the upgrade chip station: 30/m. A crafting boost reads +8.40/s, so no plus and no decimals."""
     for x, y, h, t in boxes:
         m = re.fullmatch(r"(\d{1,2})/M", t.upper().replace(" ", ""))
-        if m and y < 0.72 and 6 <= int(m[1]) <= 60 and int(m[1]) % 6 == 0:
+        if m and y < 0.72 and int(m[1]) in c.CHIP_SIGNS:
             return int(m[1])
     return None
 

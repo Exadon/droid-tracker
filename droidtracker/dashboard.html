@@ -166,6 +166,7 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <div role="tabpanel" id="p-map" aria-labelledby="t-map" hidden>
 <section class="card"><div class="head"><h2>Base map</h2><div class="row"><div class="two" role="group" aria-label="Show the map as"><button id="aspic" aria-pressed="true">Picture</button><button id="aslist" aria-pressed="false">List</button></div><button id="arrange" aria-pressed="false">Move things</button></div></div>
 <p class="dim" id="mapnote" role="status"></p><div id="mapinfo" role="status" hidden></div><div class="map" id="map"></div><div id="mapaway"></div></section>
+<section class="card" id="chipcard"><h2>Upgrade chip station</h2><div id="chipst"></div></section>
 <section class="card" id="scrapcard"><h2>Scrap station</h2><div id="scrap"></div></section>
 </div>
 <div role="tabpanel" id="p-plan" aria-labelledby="t-plan" hidden>
@@ -310,7 +311,7 @@ function find(d,f,kind){
  return `<div class="find"><b>Find ${full(d)}:</b> <span class="dim">${place}${label?'; '+label:''}.${f.same>1?` You have ${f.same} of these listed; any one will do.`:''}</span></div>`}
 function line(s){
  if(s.action=='fill')return `<li class="s tip">${ico(s.section)}<div><b>Fill ${s.count} empty ${s.section} slot${s.count>1?'s':''}</b><div class="dim">Any ${s.section} droid there adds income.</div></div></li>`;
- if(s.action=='chips')return `<li class="s tip">${swap(s,s.section)}<div><b>Put your ${full(s)} in the upgrade chip station</b> in place of ${full(s.replaces)} <span class="gain">+${s.chips} chips/min</span>${s.sure?'':'<div class="dim">This rate is an estimate. Check the sign on the station after the swap.</div>'}${find(s,s.find,s.section)}</div></li>`;
+ if(s.action=='chips')return `<li class="s tip">${swap(s,s.section)}<div><b>Put your ${full(s)} in the upgrade chip station</b> in place of ${s.replaces?full(s.replaces):'the one there now'} <span class="gain">+${s.chips} chips/min</span><div class="dim">It would make ${s.makes} a minute.</div>${find(s,s.find,s.section)}</div></li>`;
  const head=s.action=='move'?`Put your ${full(s)} to work`:s.action=='buy'?`Buy ${full(s)} from the conveyor`:`Watch for ${full(s)}`;
  const where=s.replaces?`in place of ${full(s.replaces)}`:`in an empty ${s.section} slot`;
  const money=s.price?`Costs ${n(s.price)}, pays back in ${t(s.payback)}.${s.affordable===false?' You can\'t afford it yet.':''}`:'';
@@ -434,7 +435,7 @@ function basemap(){
   return area(s.type,ico(s.type)+cap(s.type),s.type,`${s.working}${s.slots!=null?` of ${s.slots}`:''} working`,p?'':n(s.income)+'/s',
    pic?room(s.type,a,s.slots||0,right):a.map(d=>slot(d,right(d))).join('')+blank(s.type,(s.slots||0)-s.working))});
  out.push(area('conveyor','Conveyor','gold','Droids to get here','',buy.map(b=>slot(b.d,'',[b],b.type)).join('')||'<li class="dim">Nothing you need from it now</li>'));
- out.push(area('chips','Upgrade chips','gold',S.chips?'1 of 1 working':'Not read yet',S.chips?S.chips.rate+' a minute':'',pool.filter(d=>d.status=='chips').map(d=>slot(d,'')).join('')||'<li class="dim">Open the panel of the droid in it</li>'));
+ out.push(area('chips','Upgrade chips','gold',S.chip_station.rate?'1 of 1 working':'Not read yet',S.chip_station.rate?S.chip_station.rate+' a minute':'',pool.filter(d=>d.status=='chips').map(d=>slot(d,'')).join('')||'<li class="dim">Open the panel of the droid in it</li>'));
  const rest=S.resting.droids;out.push(area('lounge','Lounge','dim',S.lounge?`${S.lounge[0]} of ${S.lounge[1]} places used`:`${rest.length} listed`,'',
   [...rest].sort((a,b)=>!!marks.get(b.id)-!!marks.get(a.id)||a.type.localeCompare(b.type)).map(d=>slot(d,marks.get(d.id)?'':`<span class="dim">${TAG[d.do]||''}</span>`)).join('')));
  out.sort((a,b)=>a.i-b.i);
@@ -518,6 +519,13 @@ function upgrades(u){
   +(u.working?`<p><b>${u.rows.some(r=>r.can&&r.gain>u.working.gain)?'Also good':'Better first'}:</b> upgrade ${full(u.working)}, already at work, to ${v(u.working.to)} for ${num(u.working.chips)} chips: <span class="gain">+${n(u.working.gain)}/s</span>.</p>`:''));
  put('uprows',u.rows.map(r=>`<tr><td class="two1">${face({...r,variant:r.to})}<div><b>${full(r)}</b><div class="dim">${r.blueprint?'Blueprint':where(r.at)+'.'}${r.old?' Not seen for a while, so check you still have it.':''}${r.need?' '+esc(r.need):''}</div></div></td><td>${r.to==r.variant?'Just build it':v(r.to)}${r.to=='Kyber'?'<div class="dim">once Huyang activates it</div>':''}</td><td class="num">${num(r.chips)}<div class="dim">${r.can?'<span class="gain">enough</span>':wait(r)&&'in '+wait(r)}</div></td><td class="num gain">+${n(r.gain)}/s</td><td>${full(r.beats)}</td></tr>`).join('')||'<tr><td colspan="5" class="dim">Nothing you own would beat your droids at work, even upgraded.</td></tr>');
  put('bplist',u.blueprints.map(b=>`<li class="s row" data-id="${b.id}">${ico(b.type)}<b>${full(b)}</b><span class="dim">seen ${t(Math.max(60,b.ago))} ago</span><button class="x" aria-label="Remove the ${esc(b.name)} blueprint">Remove</button></li>`).join('')||'<li class="dim">None noted.</li>')}
+function chipStation(s){
+ const best=s.rows[0],easy=s.rows.find(r=>!r.cost)||s.free,line=r=>`<tr><td>${ico(r.type)}<b>${full(r)}</b>${r.here?' <span class="gain">in it now</span>':''}<div class="dim">${r.here?'':where(r.at)+'.'}</div></td><td class="num">${r.rate}</td><td class="num">${r.cost?n(r.cost)+'/s':'Nothing'}</td></tr>`;
+ put('chipst',`<p>${s.rate?`It makes <b>${s.rate}</b> chips a minute now.`:'Walk up to the station so the app can read its sign.'}${easy&&!easy.here&&easy.rate>(s.rate||0)?` Best without losing income: <b>${full(easy)}</b>, for <b class="gain">${easy.rate}</b> a minute.`:easy&&s.rate?' None of your resting droids makes more.':''}</p>
+ <p class="dim">Only rarity and version count: the higher both are, the more chips. Income, section and bonuses do not matter. The droid earns no credits there, so use one that rests or earns little. Iconic droids can't go in.</p>
+ ${best?`<div class="wrap"><table><thead><tr><th>Your best droids for it</th><th class="num">Chips a minute</th><th class="num">Income you lose</th></tr></thead><tbody>${s.rows.map(line).join('')}${s.free?line(s.free):''}</tbody></table></div>`:''}
+ ${C?.chips?`<details><summary>Chips a minute for every rarity and version</summary><div class="chart"><table><thead><tr><th>Rarity</th>${V.map(v=>`<th class="num">${v=='Default'?'Plain':tint(v)}</th>`).join('')}</tr></thead><tbody>${Object.entries(C.chips).map(([r,a])=>`<tr><td>${tint(r)}</td>${a.map(x=>`<td class="num">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="dim">A Yellow or Red Kyber makes a little more.</p></details>`:''}
+ <p class="dim">The station stops when it is full, after one hour unless you bought more storage, so collect at least that often. These rules come from the guide at dubtrackr.win; every sign the app has read in your game fits them.</p>`)}
 function scrap(s){
  const pay=s.share?`<p>Because your base earns so much, a hit on plain scrap pays <b>${n(s.share)}</b> and finishing it <b>${n(20*s.share)}</b> at any level: ${s.value/2} seconds of your income a hit, from your Nova Shop upgrade Scrap Value (level ${s.value}). One more level of <b>that</b> adds ${n(s.income/2)} a hit${s.price?`, for ${num(s.price)} Nova Crystals (you have ${s.crystals??'?'})`:''}.</p>`:'';
  if(!s.level)return put('scrap','<p class="dim">Hit your scrap station once or stand next to it, so the app can read the level on its sign.</p>'+pay);
@@ -634,7 +642,7 @@ function draw(){
  $('walk').classList.toggle('go',k.state=='changed'&&!k.look?.length||k.state=='unknown');
  $('unlisted').hidden=!S.unlisted.length||S.check.state!='changed'&&S.check.state!='unknown'||(w&&(w.walk||w.pictures));const uk=JSON.stringify(S.unlisted);if(uk!=lastU){lastU=uk;$('unl').innerHTML=S.unlisted.map(u=>`<li class="s row" data-k="${esc(u.key)}"><span>${u.missing>1?u.missing+' × ':''}${u.income?n(u.income)+'/s':'On a mission'}</span>${u.options.map(o=>`<button data-n="${esc(o.name)}" data-v="${o.variant}" style="border-color:var(--${o.type})">Add ${full(o)}</button>`).join('')}<button data-x="1">Not mine</button></li>`).join('')}
  const ik=JSON.stringify(S.iconics);if(ik!=lastI){lastI=ik;$('icons').innerHTML=S.iconics.map(d=>`<label><input type="checkbox" data-n="${esc(d.name)}"${d.working?' checked':''}>${esc(d.name)} (${d.percent}%)</label>`).join('')}
- $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);guide();$('alerts').checked=S.alerts_on;
+ $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);chipStation(S.chip_station);guide();$('alerts').checked=S.alerts_on;
  $('top').innerHTML=`<div class="main"><span>Estimated income</span><b>${n(S.total)}/s</b></div><div><span>Credits</span><b>${n(S.credits)}</b></div>
  <div><span>Multiplier</span><b>${S.multiplier}x</b></div><div><span>Collected since ${at(S.session.start)}</span><b>${n(S.session.earned)}</b></div>
  <div><span>Really earned per hour</span><b>${S.pay?n(S.pay.rate*3600):'–'}</b></div><div><span>Spent since then</span><b>${n(S.session.spent)}</b></div>`;

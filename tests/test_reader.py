@@ -158,7 +158,8 @@ def test_protocol_droid_in_its_station():
 def test_chip_station_sign():
     from droidtracker.reader import read_chips
     assert read_chips([(0.49, 0.13, 0.03, "30/m")]) == 30 and read_chips([(0.4, 0.2, 0.03, "18/M")]) == 18
-    for other in ("+8.40/m", "8/m", "13m", "12/12"):
+    assert read_chips([(0.4, 0.2, 0.03, "16/M")]) == 16 and read_chips([(0.4, 0.2, 0.03, "6/M")]) == 6
+    for other in ("+8.40/m", "7/m", "22/m", "13m", "12/12"):
         assert read_chips([(0.49, 0.13, 0.03, other)]) is None
 
 

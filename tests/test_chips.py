@@ -33,7 +33,7 @@ def test_chips_that_came_in_are_counted_and_spending_is_not(t):
 def test_before_enough_play_the_station_is_the_pace(t):
     assert t.chip_pace() is None
     t.edit(t.add("STRIKE-ORB", "Kyber")["id"], status="chips")
-    assert t.chip_pace() == {"rate": t.chip_rate("Kyber") / 60, "seconds": None}
+    assert t.chip_pace() == {"rate": 48 / 60, "seconds": None}
 
 
 def test_a_rank_takes_as_long_as_its_chips(run):
@@ -73,3 +73,43 @@ def test_the_alert_rings_for_a_better_version_than_yours(run):
     assert not rang
     run._watch_belt([{"name": "MECHA-DROID", "variant": "Stellar"}])
     assert rang == [("MECHA-DROID", "Stellar", 35)]
+
+
+def test_station_pays_by_rarity_and_version():
+    for name, v, rate in (("EGL", "Default", 6), ("MPH", "Diamond", 18), ("R6", "Beskar", 30), ("STRIKE-ORB", "Kyber", 48),  # signs read live
+                          ("LOADLIFTER", "Default", 10), ("R9", "Stellar", 28), ("BAL-CORE", "Scourge", 28)):
+        assert c.chip_rate(name, v) == rate
+    assert c.chip_rates_of("KX", "Kyber") == {80, 90}
+
+
+def test_best_droids_for_the_station_even_if_the_one_in_it_is_unknown(t):
+    t.add("ORB-WALKER", "Beskar", status="working")
+    t.add("R9", "Stellar", status="spare")
+    t.add("LOADLIFTER", "Default", status="working")
+    t.add("BB-8", "Default", status="working")  # Iconics can't go in
+    t.slot_override = {"worker": 1, "astromech": 0, "battle": 0, "protocol": 0}
+    for _ in range(2):
+        t.now[0] += 3
+        t.observe({**NONE, "chips": 6})
+    s = t.snapshot()["chip_station"]
+    json.dumps(s)
+    assert (s["rate"], s["known"]) == (6, False)
+    assert [(r["name"], r["rate"], bool(r["cost"])) for r in s["rows"]] == [("ORB-WALKER", 30, True), ("R9", 28, False), ("LOADLIFTER", 10, True)]
+
+
+def test_a_droid_the_sign_rules_out_is_not_in_the_station(t):
+    d = t.add("STRIKE-ORB", "Kyber", status="chips")
+    t.chips = 48
+    for _ in range(2):
+        t.now[0] += 3
+        t.observe({**NONE, "chips": 6})
+    assert d["status"] == "spare" and t.snapshot()["chips"] is None and t.station_rate() == 6
+
+
+@pytest.mark.parametrize("weak,where", [(True, "chips"), (False, "move")])
+def test_the_station_gets_a_droid_that_would_add_little_at_work(t, weak, where):
+    t.add("LOADLIFTER", "Stellar", status="working") if weak else None
+    t.add("ID10", "Default", status="working")
+    t.add("NAV-EX", "Stellar", status="spare")
+    t.slot_override, t.chips = {"worker": 1 if weak else 0, "astromech": 0, "battle": 1, "protocol": 0}, 6
+    assert [s["action"] for s in t.suggestions() if s.get("name") == "NAV-EX"] == [where]

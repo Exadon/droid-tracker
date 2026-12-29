@@ -218,6 +218,22 @@ UPGRADE_CHIPS = {r: dict(zip(VARIANTS[1:8], p)) for r, p in {
     "Legendary": (400, 1200, 2500, 6000, 16000, 24000, 30000), "Mythic": (4000, 8000, 14000, 30000, 60000, 90000, 110000)}.items()}
 
 
+def chip_rate(name, variant):
+    """Upgrade chips a minute that droid makes in the chip station: rarity (Common 1 to Mythic 5) times version (plain 1 to
+    Kyber 8, Scourge 7), times two. From the same guide; the signs read in the game (6, 16, 18, 24, 30, 48) all fit."""
+    step = 7 if variant == "Scourge" else VARIANTS.index(variant) + 1
+    return 2 * (RARITIES.index(DROIDS[name]["rarity"]) + 1) * step
+
+
+def chip_rates_of(name, variant):
+    """What its sign may say: a Yellow or Red Kyber makes a step more."""
+    rate = chip_rate(name, variant)
+    return {rate, rate * 9 // 8} if variant == "Kyber" else {rate}
+
+
+CHIP_SIGNS = {2 * r * v for r in range(1, 6) for v in range(1, 10)}
+
+
 def scrap_flat(level):
     """What a hit on plain scrap pays at that level of the scrap station, whatever you earn; finishing it pays 20 times that.
     The game pays this or half a second of your income for each level of Scrap Value, whichever is more. From the same guide;
@@ -281,6 +297,7 @@ def chart():
              "income": None if "percent" in d or d["type"] == "protocol" else [income_of(n, v) for v in VARIANTS]} for n, d in DROIDS.items()]
     rows.sort(key=lambda r: (-RARITIES.index(r["rarity"]), -(r["income"] or [0])[0], r["name"]))
     return {"rows": rows, "mult": MULT, "ratings": RATINGS,
+            "chips": {r: [2 * (i + 1) * (7 if v == "Scourge" else j + 1) for j, v in enumerate(VARIANTS)] for i, r in enumerate(RARITIES[:5])},
             "flawless": {"odds": FLAWLESS, "names": FLAWLESS_NAMES, "paints": FLAWLESS_PAINTS},
             "fusions": [{"name": n, "parts": p} for n, p in FUSIONS.items()],
             "guide": {"start": START_SLOTS, "slots": SLOT_REBIRTHS, "kyber": KYBER_ACTIVE, "price": PRICE}}

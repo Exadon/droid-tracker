@@ -18,7 +18,6 @@ MATCH_BONUS = 1.10   # a droid in the section matching its type earns 10% more
 OFFER_LIFETIME = 120  # seconds a seen conveyor offer stays listed
 
 
-CHIP_STEP = 6  # upgrade chips a minute per step up in variant: Diamond made 18, Beskar 30; the rest is an estimate
 # Ordinary rebirths pay Nova Crystals too, from rank 20 on (allthings.how, September 2026).
 REBIRTH_NOVA = {20: 5, 21: 10, 22: 15, 23: 20, 24: 25, 25: 40, 26: 50, 27: 60, 28: 70, 29: 80,
                 30: 120, 31: 140, 32: 160, 33: 180, 34: 200, 35: 300}
@@ -55,6 +54,7 @@ SESSION_BREAK = 3600  # seconds without the game in view before the session tota
 SWAP_TIME = 90  # seconds in which opening one droid and taking out another belong together
 FORGET = 3 * 3600  # seconds after which a spare that can't be in the lounge any more leaves the list
 ALERT_AGAIN, ALERT_AHEAD = 60, 5  # seconds before the same droid may sound again; rebirths ahead
+CHIPS_FIRST = 0.05  # share of your income a work slot must gain to come before the chip station
 CHIP_STEPS = 36  # chips come in lumps, so their pace is taken over three hours played
 PAY_STEP, PAY_STEPS, PAY_MIN, PAY_GAP = 300, 12, 900, 180  # seconds; how many steps are kept
 COMPANY_TIME = 90  # seconds from a droid's panel to its name among your companions
@@ -99,7 +99,6 @@ class Tracker:
         self._last_look = None
         self._totals = []  # what single Iconic labels said in the last two minutes
         self.chips = None  # upgrade chips a minute, as the sign on that station says
-        self.chip_rates = {}  # what each variant was seen to make there
         self._chip_look = self._last_panel = None
         self._chip_votes = {}  # when each droid's panel was opened by the chip sign
         self.protocol = None  # protocol slots: their panels count these on top of the base's other slots
@@ -183,7 +182,7 @@ class Tracker:
         self._heads = {}  # numbers over heads that fit nobody on the list: first and last time, looks, piles
 
     # ---- storage
-    FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "chip_rates", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap", "supers", "runs", "ranks", "flawless", "chip_pay")
+    FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap", "supers", "runs", "ranks", "flawless", "chip_pay")
 
     def _load(self):
         if self.path.exists():
@@ -462,8 +461,8 @@ class Tracker:
         seconds, got = sum(s for s, _ in self.chip_pay), sum(n for _, n in self.chip_pay)
         if seconds >= PAY_MIN and got:
             return {"rate": got / seconds, "seconds": seconds}
-        d = next((d for d in self.droids if d["status"] == "chips"), None)
-        return {"rate": (self.chips or self.chip_rate(d["variant"])) / 60, "seconds": None} if d else None
+        rate = self.station_rate()
+        return {"rate": rate / 60, "seconds": None} if rate else None
 
     def _see_companions(self, names):
         """The game names your two companions at the bottom of the screen."""
@@ -696,7 +695,7 @@ class Tracker:
                     if n <= chips and gain > 0 and (not best or self.real(gain) > best["gain"]):
                         best = {"name": d["name"], "variant": d["variant"], "type": d["type"], "to": v, "chips": n, "gain": self.real(gain), "at": self.whereabouts(d)}
         return {"rows": rows, "cells": cells, "have": chips, "working": best,
-                "rate": next((self.chips or self.chip_rate(d["variant"]) for d in self.droids if d["status"] == "chips"), None),
+                "rate": self.station_rate(),
                 "blueprints": [{**{k: b[k] for k in ("id", "name", "variant")}, "type": c.DROIDS[b["name"]]["type"], "ago": now - b["seen"]} for b in self.blueprints]}
 
     def _see_nova(self, shop):
@@ -1090,12 +1089,28 @@ class Tracker:
                 d["station"] = free[0]
         return True
 
-    def chip_rate(self, variant):
-        return self.chip_rates.get(variant, CHIP_STEP * (c.VARIANTS.index(variant) + 1))
+    def station_rate(self):
+        """Upgrade chips a minute: what the station's sign says, or what the droid in it should make."""
+        d = next((d for d in self.droids if d["status"] == "chips"), None)
+        return self.chips or (c.chip_rate(d["name"], d["variant"]) if d else None)
+
+    def chip_station(self):
+        """Your best droids for the chip station. One at work would cost you its credits, so those that earn least come first."""
+        gone, here = self._gone(), next((d for d in self.droids if d["status"] == "chips"), None)
+        can = [d for d in self.droids if d["id"] not in gone and not d.get("doubt") and not d["percent"] and d["type"] != "protocol" and d["status"] != "mission"]
+        cost = lambda d: self.real(self.effect(d)) if d["status"] == "working" else 0
+        rows, had = [], set()
+        for d in sorted(can, key=lambda d: (-c.chip_rate(d["name"], d["variant"]), cost(d), self.value(d))):
+            if (d["name"], d["variant"]) not in had:  # one of each will do
+                had.add((d["name"], d["variant"]))
+                rows.append({**{k: d[k] for k in ("id", "name", "variant", "type")}, "rate": c.chip_rate(d["name"], d["variant"]), "cost": cost(d),
+                             "here": d is here, "at": self.whereabouts(d)})
+        free = [r for r in rows if not r["cost"]]
+        return {"rate": self.station_rate(), "known": bool(here), "rows": rows[:6], "free": free[0] if free and free[0] not in rows[:6] else None}
 
     def _see_chips(self, sign, panel):
         """The droid in the chip station isn't named on its sign: it is the one whose panel is opened
-        right by the sign and whose variant makes that many chips."""
+        right by the sign and whose rarity and version make that many chips."""
         now, changed = self.clock(), False
         if panel and not panel["percent"] and not panel["bonus"] and panel["type"] != "protocol":
             self._last_panel = (now, panel["name"], panel["variant"])
@@ -1107,18 +1122,17 @@ class Tracker:
             last, self._chip_look = self._chip_look, (now, sign)
             if last and last[1] == sign and now - last[0] < 600 and sign != self.chips:  # two looks agree
                 fresh, self.chips, changed = self.chips is None, sign, True
-                new = beside and listed(*beside[1:])
+                new = beside and sign in c.chip_rates_of(*beside[1:]) and listed(*beside[1:])
                 if here and not fresh and new and new is not here:  # another droid was put in just now
                     self._to_chips(new)
                     here = new
-                    fresh = True
-                if here and fresh:
-                    self.chip_rates[here["variant"]] = sign
-        if beside and self._chip_look and now - self._chip_look[0] <= 25 and self.chip_rate(beside[2]) == self._chip_look[1]:
+                if here and sign not in c.chip_rates_of(here["name"], here["variant"]):  # it can't be that one any more
+                    here["status"], here = "spare", None
+        if beside and self._chip_look and now - self._chip_look[0] <= 25 and self._chip_look[1] in c.chip_rates_of(*beside[1:]):
             d = listed(*beside[1:])
             # Someone may open any panel while passing the sign, so it takes two visits, and a droid
             # already there that makes what the sign says stays.
-            fits = here and self.chip_rate(here["variant"]) == self._chip_look[1]
+            fits = here and self._chip_look[1] in c.chip_rates_of(here["name"], here["variant"])
             if d and d["status"] != "chips" and not fits:
                 first = self._chip_votes.setdefault(d["id"], now)
                 if now - first >= 30:
@@ -2545,20 +2559,23 @@ class Tracker:
                 "unlisted": self._unlisted_count()}
 
     def _suggest_chips(self, out, gone):
-        """The chip station pays by variant, not by income, so it suits a droid that earns little."""
-        now = next((d for d in self.droids if d["status"] == "chips"), None)
-        if not now:
+        """The chip station pays by rarity and version, not by income, so it suits a droid that earns little."""
+        now, rate = next((d for d in self.droids if d["status"] == "chips"), None), self.station_rate()
+        if not rate:
             return
-        rate = self.chips or self.chip_rate(now["variant"])
-        taken = {(s["name"], s["variant"]) for s in out if s["action"] == "move"}
+        makes = lambda d: c.chip_rate(d["name"], d["variant"])
+        # A droid that would add only a little at work does more good here; then its other move is dropped.
+        little = CHIPS_FIRST * self.real(self._plain_total())
+        taken = {(s["name"], s["variant"]) for s in out if s["action"] == "move" and s["gain"] > little}
         free = [d for d in self.droids if d["status"] in ("spare", "companion") and d["id"] not in gone and not d["percent"]
                 and d["type"] != "protocol" and not d.get("doubt") and (d["name"], d["variant"]) not in taken]
-        best = max(free, key=lambda d: (self.chip_rate(d["variant"]), d["status"] == "spare", -self.value(d)), default=None)
-        if best and self.chip_rate(best["variant"]) > rate:
+        best = max(free, key=lambda d: (makes(d), d["status"] == "spare", -self.value(d)), default=None)
+        if best and makes(best) > rate:
+            out[:] = [s for s in out if s["action"] != "move" or (s["name"], s["variant"]) != (best["name"], best["variant"])]
             out.append({"action": "chips", "section": best["type"], "name": best["name"], "variant": best["variant"],
-                        "replaces": {"name": now["name"], "variant": now["variant"]}, "find": self.whereabouts(best),
-                        "find_old": None, "gain": 0, "chips": self.chip_rate(best["variant"]) - rate,
-                        "sure": best["variant"] in self.chip_rates, "price": None, "payback": None, "affordable": None, "note": ""})
+                        "replaces": now and {"name": now["name"], "variant": now["variant"]}, "find": self.whereabouts(best),
+                        "find_old": None, "gain": 0, "chips": makes(best) - rate, "makes": makes(best),
+                        "price": None, "payback": None, "affordable": None, "note": ""})
 
     def suggestions(self):
         out, gone, loose = [], self._gone(), self._unplaced_slots()
@@ -2676,7 +2693,8 @@ class Tracker:
                     x["name"] == n and x["status"] == "working" for x in self.droids)}
                     for n, d in sorted(c.DROIDS.items()) if "percent" in d],
                 "chips": next(({"id": d["id"], "name": d["name"], "variant": d["variant"],
-                                "rate": self.chips or self.chip_rate(d["variant"])} for d in self.droids if d["status"] == "chips"), None),
+                                "rate": self.station_rate()} for d in self.droids if d["status"] == "chips"), None),
+                "chip_station": self.chip_station(),
                 "stations": [{"id": d["id"], "name": d["name"], "variant": d["variant"], "boost": d.get("boost"),
                               "craft": d.get("craft"), "station": d.get("station")} for d in self.droids
                              if d["type"] == "protocol" and d["status"] == "working"],

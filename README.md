@@ -42,7 +42,7 @@ A fan-made tool for Windows. Not made or approved by Epic Games, Lucasfilm or Di
 - **Check one area again**: press **Rescan** next to a section, the lounge, the rebirth screen or the Nova Shop, then open the panels or screen it asks for. It lists what it did not see, and only removes what you confirm.
 - Spares earn nothing, so that check can't cover them. Open their panels now and then, and remove any you sold.
 - **Protocol droids** multiply the credits of one section (or speed up crafting). The size is read from their panels; the section is set on the dashboard, under "Protocol droids".
-- **Upgrade chip station**: the droid in it earns no credits. Its chips a minute seem to depend on the variant only; variants the app has not seen there yet are estimates.
+- **Upgrade chip station**: the droid in it earns no credits. Its chips a minute depend on rarity and version only. The Base map tab lists your best droids for it and what each would cost you in income.
 - **Super rebirth**: the card weighs crystals per hour. Fill in the hours of your current run once; the app counts on from there. After a super rebirth it starts a new list by itself and keeps the old one in a file ending in `_before_super_rebirth.json`. Payouts per rank come from allthings.how and match the game's own screen at rank 17.
 - It only takes pictures of the Fortnite window while that is in front, or fully visible with no other window over it. Pictures are never saved or sent anywhere. It does not touch the game's process or send input.
 - Epic has not said whether passive screen readers are allowed, so using it is your call.

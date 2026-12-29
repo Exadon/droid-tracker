@@ -726,7 +726,8 @@ def test_chip_station_droid_is_recognised_and_improved(t):
     t.clock = lambda: now[0]
     r6 = t.add("R6", "Beskar", status="spare")
     t.add("SA-5", "Scourge", status="spare")
-    t.add("BAL-CORE", "Scourge", status="spare")
+    t.add("BAL-CORE", "Scourge", status="spare")  # only a Rare, so it makes less than R6
+    t.add("STRIKE-ORB", "Kyber", status="spare")
     t.observe(panel("R6", "Beskar", 10200, "astromech", working=False))
     now[0] += 5
     t.observe({**NONE, "chips": 30})
@@ -737,15 +738,15 @@ def test_chip_station_droid_is_recognised_and_improved(t):
     assert r6["status"] == "chips" and t.snapshot()["chips"]["rate"] == 30
     t.observe(panel("R6", "Beskar", 10200, "astromech", working=False))
     assert r6["status"] == "chips"
-    t.slot_override = {**t.slot_override, "worker": 0}
+    t.slot_override = {**t.slot_override, "worker": 0, "battle": 0}
     tip = next(s for s in t.suggestions() if s["action"] == "chips")
-    assert (tip["name"], tip["chips"], tip["sure"]) == ("BAL-CORE", 24, False)
-    now[0] += 60  # swapped, and it makes less than estimated: learn that
-    t.observe(panel("BAL-CORE", "Scourge", 662, "worker", working=False))
+    assert (tip["name"], tip["chips"], tip["makes"]) == ("STRIKE-ORB", 18, 48)
+    now[0] += 60  # swapped
+    t.observe(panel("STRIKE-ORB", "Kyber", 662, "battle", working=False))
     for _ in range(2):
         now[0] += 3
         t.observe({**NONE, "chips": 48})
-    assert t.snapshot()["chips"]["name"] == "BAL-CORE" and t.chip_rate("Scourge") == 48 and r6["status"] == "spare"
+    assert t.snapshot()["chips"]["name"] == "STRIKE-ORB" and r6["status"] == "spare"
 
 
 def test_super_rebirth_payouts_and_timing(t):
@@ -834,7 +835,6 @@ def test_rebirth_offers_lower_tiers_to_upgrade(t):
 def test_super_rebirth_starts_over_by_itself(t):
     t.rebirths, t.path_no, t.multiplier, t.credits, t.rest_income, t.base = 19, "4", 35.6, 9e11, 7e5, [28, 28]
     t.add("R7", "Rainbow", status="working")
-    t.chip_rates = {"Beskar": 30}
     for hud in ({"rebirths": 1, "credits": 9e11}, {"rebirths": 19, "credits": 1.9e6, "multiplier": 35.6},  # a misread; an ordinary rebirth
                 {"credits": 25.0, "multiplier": 25.2}):  # one look is not enough
         t.observe({**NONE, "hud": hud})
@@ -842,7 +842,7 @@ def test_super_rebirth_starts_over_by_itself(t):
     t.observe({**NONE, "hud": {"credits": 25.0, "multiplier": 25.2}})  # rank not read this time
     snap = t.snapshot()
     assert not snap["droids"] and (snap["rebirths"], snap["path_no"], snap["multiplier"]) == (0, "5", 25.2)
-    assert snap["base"] is None and t.rest_income is None and t.run_hours == 0 and t.chip_rates == {"Beskar": 30}
+    assert snap["base"] is None and t.rest_income is None and t.run_hours == 0
     assert "R7" in t.path.with_name(t.path.stem + "_before_super_rebirth.json").read_text("utf8")
     t.observe({**NONE, "hud": {"credits": 5000.0, "multiplier": 25.2}})
     assert t.credits == 5000.0
