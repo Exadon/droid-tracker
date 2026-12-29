@@ -1,0 +1,775 @@
+[
+{
+"name": "RIV-3T",
+"rarity": "Mythic",
+"type": "worker",
+"income": 12600.0,
+"cost": 360000000.0
+},
+{
+"name": "LOW-MO",
+"rarity": "Mythic",
+"type": "worker",
+"income": 12600.0,
+"cost": 340000000.0
+},
+{
+"name": "AXI-POD",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 12000.0,
+"cost": 360000000.0
+},
+{
+"name": "X-ONK",
+"rarity": "Mythic",
+"type": "battle",
+"income": 12000.0,
+"cost": 360000000.0
+},
+{
+"name": "AX-L",
+"rarity": "Mythic",
+"type": "battle",
+"income": 12000.0,
+"cost": 360000000.0
+},
+{
+"name": "MO-TRO",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 11700.0,
+"cost": 340000000.0
+},
+{
+"name": "LUG-G",
+"rarity": "Mythic",
+"type": "worker",
+"income": 11400.0,
+"cost": 320000000.0
+},
+{
+"name": "SRV-O",
+"rarity": "Mythic",
+"type": "battle",
+"income": 11400.0,
+"cost": 320000000.0
+},
+{
+"name": "SKM-MR",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 11100.0,
+"cost": 305000000.0
+},
+{
+"name": "LOADLIFTER",
+"rarity": "Mythic",
+"type": "worker",
+"income": 7200.0,
+"cost": 300000000.0
+},
+{
+"name": "MO-TRAK",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 7200.0,
+"cost": 300000000.0
+},
+{
+"name": "KX",
+"rarity": "Mythic",
+"type": "battle",
+"income": 7200.0,
+"cost": 300000000.0
+},
+{
+"name": "KL-NK",
+"rarity": "Mythic",
+"type": "protocol",
+"income": 7000.0,
+"cost": 320000000.0
+},
+{
+"name": "LEP",
+"rarity": "Mythic",
+"type": "worker",
+"income": 6500.0,
+"cost": 252000000.0
+},
+{
+"name": "TRI-TEK",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 6500.0,
+"cost": 252000000.0
+},
+{
+"name": "ECG",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 6200.0,
+"cost": 240000000.0
+},
+{
+"name": "RIC-1200",
+"rarity": "Mythic",
+"type": "worker",
+"income": 5800.0,
+"cost": 228000000.0
+},
+{
+"name": "DRFT-R",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 5800.0,
+"cost": 228000000.0
+},
+{
+"name": "IG",
+"rarity": "Mythic",
+"type": "battle",
+"income": 5800.0,
+"cost": 228000000.0
+},
+{
+"name": "RIC",
+"rarity": "Mythic",
+"type": "worker",
+"income": 5100.0,
+"cost": 204000000.0
+},
+{
+"name": "SNOW MOUSE",
+"rarity": "Mythic",
+"type": "worker",
+"income": 4400.0,
+"cost": 180000000.0
+},
+{
+"name": "CYCLENS",
+"rarity": "Mythic",
+"type": "astromech",
+"income": 4400.0,
+"cost": 180000000.0
+},
+{
+"name": "TDA",
+"rarity": "Mythic",
+"type": "protocol",
+"income": 4000.0,
+"cost": 400000000.0
+},
+{
+"name": "FUS-3",
+"rarity": "Legendary",
+"type": "worker",
+"income": 2400.0,
+"cost": 80000000.0
+},
+{
+"name": "QIK-BIT",
+"rarity": "Legendary",
+"type": "astromech",
+"income": 2400.0,
+"cost": 80000000.0
+},
+{
+"name": "ORB-XL",
+"rarity": "Legendary",
+"type": "battle",
+"income": 2400.0,
+"cost": 80000000.0
+},
+{
+"name": "RO-TOR",
+"rarity": "Legendary",
+"type": "worker",
+"income": 2300.0,
+"cost": 72000000.0
+},
+{
+"name": "HV-EE",
+"rarity": "Legendary",
+"type": "astromech",
+"income": 2300.0,
+"cost": 72000000.0
+},
+{
+"name": "TOR-Q",
+"rarity": "Legendary",
+"type": "battle",
+"income": 2200.0,
+"cost": 69000000.0
+},
+{
+"name": "MONO-WLKR",
+"rarity": "Legendary",
+"type": "worker",
+"income": 1500.0,
+"cost": 37000000.0
+},
+{
+"name": "R7",
+"rarity": "Legendary",
+"type": "astromech",
+"income": 1500.0,
+"cost": 37000000.0
+},
+{
+"name": "OPTI-STRK",
+"rarity": "Legendary",
+"type": "battle",
+"income": 1500.0,
+"cost": 37000000.0
+},
+{
+"name": "PLNK",
+"rarity": "Legendary",
+"type": "worker",
+"income": 1400.0,
+"cost": 31000000.0
+},
+{
+"name": "B2-RP",
+"rarity": "Legendary",
+"type": "battle",
+"income": 1300.0,
+"cost": 31000000.0
+},
+{
+"name": "JO9-4MN",
+"rarity": "Legendary",
+"type": "worker",
+"income": 1300.0,
+"cost": 28000000.0
+},
+{
+"name": "BB9",
+"rarity": "Legendary",
+"type": "astromech",
+"income": 1300.0,
+"cost": 28000000.0
+},
+{
+"name": "CYCLO-GRAV",
+"rarity": "Legendary",
+"type": "battle",
+"income": 1260,
+"cost": 30000000.0
+},
+{
+"name": "MECHA-DROID",
+"rarity": "Legendary",
+"type": "worker",
+"income": 1243,
+"cost": 29000000.0
+},
+{
+"name": "PROTO-ROLLER",
+"rarity": "Legendary",
+"type": "worker",
+"income": 972.0,
+"cost": 22000000.0
+},
+{
+"name": "PZ",
+"rarity": "Legendary",
+"type": "protocol",
+"income": 900.0,
+"cost": 37000000.0
+},
+{
+"name": "N-UL",
+"rarity": "Epic",
+"type": "worker",
+"income": 1100.0,
+"cost": 13600000.0
+},
+{
+"name": "SCRP-R",
+"rarity": "Epic",
+"type": "astromech",
+"income": 1100.0,
+"cost": 13600000.0
+},
+{
+"name": "OPT-AR",
+"rarity": "Epic",
+"type": "battle",
+"income": 1100.0,
+"cost": 13200000.0
+},
+{
+"name": "ARM-CORE",
+"rarity": "Epic",
+"type": "battle",
+"income": 1000.0,
+"cost": 13200000.0
+},
+{
+"name": "STRD-3",
+"rarity": "Epic",
+"type": "worker",
+"income": 1000.0,
+"cost": null
+},
+{
+"name": "BI-BIT",
+"rarity": "Epic",
+"type": "astromech",
+"income": 960.0,
+"cost": 12000000.0
+},
+{
+"name": "MPH",
+"rarity": "Epic",
+"type": "astromech",
+"income": 690.0,
+"cost": 6600000.0
+},
+{
+"name": "B1 HEAVY",
+"rarity": "Epic",
+"type": "battle",
+"income": 600.0,
+"cost": 6000000.0
+},
+{
+"name": "AMP WALKER",
+"rarity": "Epic",
+"type": "worker",
+"income": 570.0,
+"cost": 5400000.0
+},
+{
+"name": "STRIKE-ORB",
+"rarity": "Epic",
+"type": "battle",
+"income": 540.0,
+"cost": 5100000.0
+},
+{
+"name": "SEN-TRI",
+"rarity": "Epic",
+"type": "worker",
+"income": 510.0,
+"cost": 4800000.0
+},
+{
+"name": "R2",
+"rarity": "Epic",
+"type": "astromech",
+"income": 480.0,
+"cost": 4500000.0
+},
+{
+"name": "KT",
+"rarity": "Epic",
+"type": "worker",
+"income": 450.0,
+"cost": 4200000.0
+},
+{
+"name": "LNG-SHOT",
+"rarity": "Epic",
+"type": "battle",
+"income": 450.0,
+"cost": 4200000.0
+},
+{
+"name": "B2 SUPER",
+"rarity": "Epic",
+"type": "battle",
+"income": 420.0,
+"cost": 3900000.0
+},
+{
+"name": "OPTI-POD",
+"rarity": "Epic",
+"type": "worker",
+"income": 390.0,
+"cost": 3600000.0
+},
+{
+"name": "B2 HEAVY",
+"rarity": "Epic",
+"type": "battle",
+"income": 360.0,
+"cost": 3300000.0
+},
+{
+"name": "TRAK-R",
+"rarity": "Epic",
+"type": "astromech",
+"income": 330.0,
+"cost": 3000000.0
+},
+{
+"name": "EGL",
+"rarity": "Epic",
+"type": "worker",
+"income": 300.0,
+"cost": 2700000.0
+},
+{
+"name": "R6",
+"rarity": "Epic",
+"type": "astromech",
+"income": 300.0,
+"cost": 2700000.0
+},
+{
+"name": "HAUL-R",
+"rarity": "Epic",
+"type": "battle",
+"income": 270.0,
+"cost": 2400000.0
+},
+{
+"name": "LO",
+"rarity": "Epic",
+"type": "worker",
+"income": 240.0,
+"cost": 2100000.0
+},
+{
+"name": "UTIL-TEC",
+"rarity": "Epic",
+"type": "astromech",
+"income": 210.0,
+"cost": 1800000.0
+},
+{
+"name": "ORB-WALKER",
+"rarity": "Epic",
+"type": "astromech",
+"income": 180.0,
+"cost": 1500000.0
+},
+{
+"name": "BB",
+"rarity": "Epic",
+"type": "astromech",
+"income": 150.0,
+"cost": 1200000.0
+},
+{
+"name": "GUNRUNNER",
+"rarity": "Epic",
+"type": "worker",
+"income": 660.0,
+"cost": 6300000.0
+},
+{
+"name": "GROUNDMECH",
+"rarity": "Epic",
+"type": "worker",
+"income": 120.0,
+"cost": 900000.0
+},
+{
+"name": "LOM",
+"rarity": "Epic",
+"type": "protocol",
+"income": 105.0,
+"cost": 7000000.0
+},
+{
+"name": "WHL-EX",
+"rarity": "Rare",
+"type": "worker",
+"income": 72.0,
+"cost": 325000.0
+},
+{
+"name": "ZRO-TEC",
+"rarity": "Rare",
+"type": "astromech",
+"income": 72.0,
+"cost": 325000.0
+},
+{
+"name": "BTL-R",
+"rarity": "Rare",
+"type": "battle",
+"income": 72.0,
+"cost": 325000.0
+},
+{
+"name": "EG-58",
+"rarity": "Rare",
+"type": "worker",
+"income": 70.0,
+"cost": 160000.0
+},
+{
+"name": "B1 SECURITY",
+"rarity": "Rare",
+"type": "battle",
+"income": 66.0,
+"cost": 150000.0
+},
+{
+"name": "HOV-R",
+"rarity": "Rare",
+"type": "battle",
+"income": 62.0,
+"cost": 140000.0
+},
+{
+"name": "B-U4D",
+"rarity": "Rare",
+"type": "worker",
+"income": 58.0,
+"cost": 130000.0
+},
+{
+"name": "R9",
+"rarity": "Rare",
+"type": "astromech",
+"income": 54.0,
+"cost": 120000.0
+},
+{
+"name": "R4",
+"rarity": "Rare",
+"type": "astromech",
+"income": 50.0,
+"cost": 110000.0
+},
+{
+"name": "SENATE HOVERCAM",
+"rarity": "Rare",
+"type": "worker",
+"income": 46.0,
+"cost": 100000.0
+},
+{
+"name": "ARG",
+"rarity": "Rare",
+"type": "worker",
+"income": 42.0,
+"cost": 88100.0
+},
+{
+"name": "A-LT",
+"rarity": "Rare",
+"type": "astromech",
+"income": 36.0,
+"cost": 73800.0
+},
+{
+"name": "ROLL-R",
+"rarity": "Rare",
+"type": "worker",
+"income": 31.0,
+"cost": 62000.0
+},
+{
+"name": "VECT-ARM",
+"rarity": "Rare",
+"type": "battle",
+"income": 27.0,
+"cost": 52000.0
+},
+{
+"name": "BAL-CORE",
+"rarity": "Rare",
+"type": "worker",
+"income": 23.0,
+"cost": 43000.0
+},
+{
+"name": "NAV-EX",
+"rarity": "Rare",
+"type": "battle",
+"income": 18.0,
+"cost": 36000.0
+},
+{
+"name": "2BB",
+"rarity": "Rare",
+"type": "astromech",
+"income": 17.0,
+"cost": 30000.0
+},
+{
+"name": "BDX EXPLORER",
+"rarity": "Rare",
+"type": "worker",
+"income": 15.0,
+"cost": 25000.0
+},
+{
+"name": "SA-5",
+"rarity": "Rare",
+"type": "protocol",
+"income": 14.0,
+"cost": 180000.0
+},
+{
+"name": "LFT-3R",
+"rarity": "Common",
+"type": "battle",
+"income": 18.0,
+"cost": 30000.0
+},
+{
+"name": "QUAD SENTRY",
+"rarity": "Common",
+"type": "astromech",
+"income": 17.0,
+"cost": 28000.0
+},
+{
+"name": "ION PROBE",
+"rarity": "Common",
+"type": "worker",
+"income": 16.0,
+"cost": 26000.0
+},
+{
+"name": "IMPERIAL PROBE",
+"rarity": "Common",
+"type": "battle",
+"income": 6.0,
+"cost": 5000.0
+},
+{
+"name": "B1 BATTLE",
+"rarity": "Common",
+"type": "battle",
+"income": 5.0,
+"cost": 4000.0
+},
+{
+"name": "GONK",
+"rarity": "Common",
+"type": "worker",
+"income": 4.0,
+"cost": 3000.0
+},
+{
+"name": "R8",
+"rarity": "Common",
+"type": "astromech",
+"income": 4.0,
+"cost": 3000.0
+},
+{
+"name": "ID10",
+"rarity": "Common",
+"type": "battle",
+"income": 4.0,
+"cost": 4000.0
+},
+{
+"name": "CB",
+"rarity": "Common",
+"type": "astromech",
+"income": 3.0,
+"cost": 2000.0
+},
+{
+"name": "R3",
+"rarity": "Common",
+"type": "astromech",
+"income": 3.0,
+"cost": 2000.0
+},
+{
+"name": "R5",
+"rarity": "Common",
+"type": "astromech",
+"income": 3.0,
+"cost": 2000.0
+},
+{
+"name": "DRK-1 PROBE",
+"rarity": "Common",
+"type": "battle",
+"income": 3.0,
+"cost": 3000.0
+},
+{
+"name": "MOUSE",
+"rarity": "Common",
+"type": "worker",
+"income": 2.0,
+"cost": 950.0
+},
+{
+"name": "PIT",
+"rarity": "Common",
+"type": "worker",
+"income": 2.0,
+"cost": 1100.0
+},
+{
+"name": "BB-8",
+"rarity": "Iconic",
+"type": "astromech",
+"percent": 15.0
+},
+{
+"name": "MISTER BONES",
+"rarity": "Iconic",
+"type": "battle",
+"percent": 15.0
+},
+{
+"name": "IG-11 MARSHAL",
+"rarity": "Iconic",
+"type": "battle",
+"percent": 15.0
+},
+{
+"name": "DJ-R3X",
+"rarity": "Iconic",
+"type": "worker",
+"percent": 15.0
+},
+{
+"name": "CB-23",
+"rarity": "Iconic",
+"type": "astromech",
+"percent": 15.0
+},
+{
+"name": "R2-D2",
+"rarity": "Iconic",
+"type": "astromech",
+"percent": 25.0
+},
+{
+"name": "C-3P0",
+"rarity": "Iconic",
+"type": "protocol",
+"percent": 25.0
+},
+{
+"name": "CHOPPER",
+"rarity": "Iconic",
+"type": "astromech",
+"percent": 15.0
+},
+{
+"name": "D-O",
+"rarity": "Iconic",
+"type": "worker",
+"percent": 15.0
+},
+{
+"name": "WG-22",
+"rarity": "Iconic",
+"type": "battle",
+"percent": 15.0
+},
+{
+"name": "SCOURGE PRIME",
+"rarity": "Iconic",
+"type": "protocol",
+"percent": 15.0
+}
+]

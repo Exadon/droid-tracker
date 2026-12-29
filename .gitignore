@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.claude/
+# your own game data
+my_droids*
+Screenshots/
+last_error.txt

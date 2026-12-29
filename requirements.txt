@@ -1,0 +1,4 @@
+mss==10.2.0
+numpy==2.2.6
+pillow==12.3.0
+rapidocr-onnxruntime==1.4.4
