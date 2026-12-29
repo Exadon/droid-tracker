@@ -46,7 +46,7 @@ A fan-made tool for Windows. Not made or approved by Epic Games, Lucasfilm or Di
 
 ## Data and tests
 
-Droid data is in `droidtracker/data`, collected from fan guides (December 2026). Incomes read from your screen replace it. Upgrade chip prices and scrap pay come from the guides at dubtrackr.win/droidex and match what the game showed where that was seen.
+Droid data is in `droidtracker/data`, collected from fan guides (December 2026). Incomes read from your screen replace it. Upgrade chip prices and scrap pay come from the guides at dubtrackr.win/droidex. The prices seen in the game match; scrap pay was only confirmed at low station levels, so larger amounts are estimates.
 
 Check a saved screenshot: `.venv\Scripts\python -m droidtracker --image shot.png`
 Tests: `.venv\Scripts\python -m pip install pytest`, then `.venv\Scripts\python -m pytest`
