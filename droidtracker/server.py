@@ -59,7 +59,9 @@ def make_server(tracker, watcher, port):
                 return False
             tracker.finish_rescan() if do == "done" else tracker.close_rescan()
         elif path == "/api/settings":
-            tracker.settings(**{k: b[k] for k in ("path_no", "rebirths", "multiplier", "slots", "run_hours", "alerts_on", "saves_on") if k in b})
+            tracker.settings(**{k: b[k] for k in ("path_no", "rebirths", "multiplier", "slots", "run_hours", "supers", "alerts_on", "saves_on") if k in b})
+        elif path == "/api/flawless":
+            tracker.set_flawless(b.get("name"), bool(b.get("on")))
         elif path == "/api/place":
             tracker.set_place(b.get("at"))
         elif path == "/api/chime":

@@ -129,12 +129,20 @@ class Tracker:
         self.blueprints = []  # bought and carried off, not built yet as far as the app knows
         self.scrap = None  # your scrap station: level, hits, hits the level takes, when read
         self._scrap_guess = None
+        self.supers = None  # super rebirths done, as the board in your base says
+        self._supers_guess = None
+        self.runs = None  # earlier runs: rank reached, hours, when it ended
+        self.ranks = []  # this run's rebirths: rank, when, hours into the run; the first is where counting began
+        self.flawless = {}  # droids you once crafted as Flawless, and when that was noticed
         self._verdicts = None
         self.on_page = None
         self._press = None  # the last one, until the game shows what came of it
         self.last_press = None
         self.scanning, self._before_scan = False, []  # making a fresh list; the one before it
         self._load()
+        if self.runs is None:
+            self.runs = self._earlier_runs()
+        self._note_rank()
         self.dex = {"counts": {}, "total": None, "sets": None, "goals": {}, "had": {}, "pages": {}, "at": {}, "soft": {}, "colours": {}, **self.dex}
         self._paid_mult = self.multiplier  # the multiplier when your credits were last read
         self.offers = {}
@@ -172,7 +180,7 @@ class Tracker:
         self._heads = {}  # numbers over heads that fit nobody on the list: first and last time, looks, piles
 
     # ---- storage
-    FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "chip_rates", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap")
+    FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "chip_rates", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap", "supers", "runs", "ranks", "flawless")
 
     def _load(self):
         if self.path.exists():
@@ -180,6 +188,58 @@ class Tracker:
             for f in self.FIELDS:
                 if f in saved:
                     setattr(self, f, saved[f])
+
+    def _earlier_runs(self):
+        """Runs from before the app counted them, from the lists it kept at each super rebirth."""
+        out = []
+        for f in self.path.parent.glob(self.path.stem + "_before_super_rebirth*.json"):
+            try:
+                old = json.loads(f.read_text("utf8"))
+                out.append({"rank": old["rebirths"], "hours": old.get("run_hours"), "at": f.stat().st_mtime})
+            except (OSError, ValueError, KeyError):
+                continue
+        return sorted(out, key=lambda r: r["at"])
+
+    def _note_rank(self):
+        """Keep when each rebirth of this run was done. A lower rank means the one before was a misread or typed in wrong."""
+        if not self.ranks:
+            self.ranks = [[self.rebirths, None, None]]
+        elif self.rebirths > self.ranks[-1][0]:
+            self.ranks.append([self.rebirths, self.clock(), self.run_hours])
+        elif self.rebirths < self.ranks[-1][0]:
+            self.ranks = [r for r in self.ranks if r[0] <= self.rebirths] or [[self.rebirths, None, None]]
+        else:
+            return False
+        return True
+
+    def _see_supers(self, board):
+        """The board stands in every base, so it must carry your name; its number only goes up, and two looks must agree."""
+        if not board:
+            return False
+        n, guess = board["rank"], self._supers_guess
+        mine = self._me and board["owner"] and difflib.SequenceMatcher(None, board["owner"], self._me).ratio() > 0.75
+        self._supers_guess = n if mine else None
+        if not mine or n != guess or n <= (self.supers or 0):
+            return False
+        self.supers = n
+        return True
+
+    def _see_flawless(self, crafted):
+        changed = False
+        for x in crafted or []:
+            if self._me and x["name"] not in self.flawless and difflib.SequenceMatcher(None, x["who"], self._me).ratio() > 0.75:
+                self.flawless[x["name"]], changed = self.clock(), True
+        return changed
+
+    def set_flawless(self, name, on):
+        with self.lock:
+            if name not in c.FLAWLESS_NAMES:
+                raise ValueError(name)
+            if on:
+                self.flawless.setdefault(name, self.clock())
+            else:
+                self.flawless.pop(name, None)
+            self.save()
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -223,6 +283,7 @@ class Tracker:
                                            "free": frame["panel"].get("free", False)}
             self._warn_sale(frame["panel"])
             self._see_owner(frame.get("owner"), frame["panel"])
+            changed |= self._see_flawless(frame.get("crafted")) | self._see_supers(frame.get("supers"))
             self._tick_off(frame["panel"], now)
             changed |= self._see_station(frame["panel"], bool(frame["hud"].get("multiplier")))
             changed |= self._see_chips(frame.get("chips"), frame["panel"])
@@ -231,6 +292,7 @@ class Tracker:
             changed |= self._see_events(frame.get("events"))
             if frame["rebirth"]:
                 changed |= self._see_rebirth(frame["rebirth"])
+            changed |= self._note_rank()
             self._see_labels(frame.get("labels", []), frame.get("missions", []))
             for o in frame["offers"]:
                 self.offers[(o["name"], o["variant"])] = {**o, "seen": self.clock()}
@@ -657,6 +719,9 @@ class Tracker:
         while old.exists():  # never write over the list of an earlier run
             old, k = self.path.with_name(f"{name}_{k}.json"), k + 1
         old.write_text(self.path.read_text("utf8"), "utf8")
+        self.runs.append({"rank": self.rebirths, "hours": self.run_hours, "at": self.clock()})
+        self.supers = self.supers + 1 if self.supers is not None else None
+        self.ranks = [[rank, None, None]]
         self.droids, self.dismissed, self._sightings, self._away, self._near = [], [], {}, {}, {}
         self.base = self.lounge = self.protocol = self.chips = self.rest_income = None
         self.blueprints, self.scrap, self._scrap_guess = [], None, None
@@ -2073,6 +2138,9 @@ class Tracker:
                 self.saves_on = kw["saves_on"]
             if isinstance(kw.get("run_hours"), (int, float)) and 0 <= kw["run_hours"] < 10000:
                 self.run_hours = float(kw["run_hours"])
+            if isinstance(kw.get("supers"), int) and 0 <= kw["supers"] <= 999:
+                self.supers = kw["supers"]
+            self._note_rank()
             for t, n in (kw.get("slots") or {}).items():
                 if t in self.slot_override and (n is None or (isinstance(n, int) and 0 <= n <= 60)):
                     self.slot_override[t] = n
@@ -2219,18 +2287,19 @@ class Tracker:
         rows, chips = [], {r: 0 for r in ranks}
         for name, steps in wants.items():
             top = max((s["variant"] for s in steps), key=tier)
-            mine = [d for d in self.droids if d["name"] == name and not d.get("guess") and not d.get("doubt")]
-            own = max((d for d in mine if d["id"] not in gone), key=lambda d: tier(d["variant"]), default=None)
-            maybe = max((d for d in mine if d["id"] in gone), key=lambda d: tier(d["variant"]), default=None)
+            mine = [d for d in self.droids if name in c.serves(d["name"]) and not d.get("guess") and not d.get("doubt")]
+            best = lambda d: (tier(d["variant"]), d["name"] == name)
+            own = max((d for d in mine if d["id"] not in gone), key=best, default=None)
+            maybe = max((d for d in mine if d["id"] in gone), key=best, default=None)
             if own and maybe and tier(maybe["variant"]) <= tier(own["variant"]):
                 maybe = None
-            start = {"name": name, "variant": (own or {"variant": "Default"})["variant"]}
+            start = own or {"name": name, "variant": "Default"}
             whole = self.upgrade_chips(start, top)
             for r in ranks:  # chips needed to have passed rebirth r
                 upto = max((s["variant"] for s in steps if s["rank"] <= r), key=tier, default=None)
                 chips[r] += self.upgrade_chips(start, upto)["chips"] if upto else 0
             had = [r for r in range(1, self.rebirths + 1) if any(n == name for n, _ in path[str(r)]["need"])]
-            show = lambda d: d and {"name": name, "variant": d["variant"], "at": self.whereabouts(d)}
+            show = lambda d: d and {"name": d["name"], "variant": d["variant"], "at": self.whereabouts(d)}
             rows.append({"name": name, "type": c.DROIDS[name]["type"], "rarity": c.DROIDS[name].get("rarity"), "cost": c.DROIDS[name].get("cost"),
                          "steps": steps, "variant": top, "own": show(own), "maybe": show(maybe), "had": had[-1] if had and not mine else None,
                          "done": bool(own) and tier(own["variant"]) >= tier(top), "chips": whole["chips"], "exact": whole["exact"]})
@@ -2244,10 +2313,10 @@ class Tracker:
             free = [d for d in self.droids if not d.get("guess") and d["id"] not in gone]
             need = []
             for name, variant in row["need"]:
-                have = [d for d in free if d["name"] == name
+                have = [d for d in free if name in c.serves(d["name"])
                         and c.VARIANTS.index(d["variant"]) >= c.VARIANTS.index(variant)]
-                pick = min(have, key=lambda d: c.VARIANTS.index(d["variant"]), default=None)
-                if pick:
+                pick = min(have, key=lambda d: (d["name"] != name, c.VARIANTS.index(d["variant"])), default=None)
+                if pick and pick["name"] == name:  # a fusion droid counts for all of its names at once
                     free.remove(pick)
                 need.append({"name": name, "variant": variant, "have": bool(pick), "id": pick and pick["id"]})
             rows.append({"rank": rank, "credits": row["credits"], "need": need})
@@ -2298,14 +2367,18 @@ class Tracker:
             for name, variant in c.REBIRTHS[self.path_no][str(rank)]["need"]:
                 wants.setdefault(name, []).append((rank, variant))
         for name, steps in wants.items():
-            d = max((d for d in mine if d["name"] == name), key=lambda d: (tier(d["variant"]), d["status"] == "working"), default=None)
+            d = max((d for d in mine if name in c.serves(d["name"])), key=lambda d: (tier(d["variant"]), d["name"] == name, d["status"] == "working"), default=None)
             if not d:
                 continue
             counts = [r for r, v in steps if tier(d["variant"]) >= tier(v)]
             short = next(((r, v) for r, v in steps if tier(d["variant"]) < tier(v)), None)
             why = [f"Rebirth{'s' if len(counts) > 1 else ''} {' and '.join(map(str, counts))} need{'' if len(counts) > 1 else 's'} {name}, and this counts."] if counts else []
             why += [f"Upgrade it to {short[1]} for rebirth {short[0]}."] if short else []
-            out[d["id"]] = {"rank": steps[0][0], "ready": not short or short[0] > steps[0][0], "why": " ".join(why)}
+            row = {"rank": steps[0][0], "ready": not short or short[0] > steps[0][0], "why": " ".join(why)}
+            if d["id"] in out:  # a fusion droid can serve several names
+                was = out[d["id"]]
+                row = {"rank": min(was["rank"], row["rank"]), "ready": was["ready"] and row["ready"], "why": was["why"] + " " + row["why"]}
+            out[d["id"]] = row
         big = [d for d in self.droids if c.DROIDS[d["name"]].get("rarity") == "Legendary" and d["id"] not in gone
                and tier(d["variant"]) >= tier("Rainbow")]
         if len(big) == 1:
@@ -2337,7 +2410,7 @@ class Tracker:
 
     def _next_need(self, name):
         """The next rebirth on your path that asks for this droid, in any version."""
-        return next((r for r in range(self.rebirths + 1, 51) if any(n == name for n, _ in c.REBIRTHS[self.path_no][str(r)]["need"])), None)
+        return next((r for r in range(self.rebirths + 1, 51) if any(n in c.serves(name) for n, _ in c.REBIRTHS[self.path_no][str(r)]["need"])), None)
 
     def lounge_advice(self, moves):
         """What to do with each resting droid: put it to work, keep it, or sell it. Selling is only
@@ -2532,6 +2605,7 @@ class Tracker:
                           "share": min(1, listed / self.rest_income) if self.rest_income else None} if self.base else None,
                 "droids": droids, "sections": sections, "total": total + hidden,
                 "credits": self.credits, "multiplier": self.multiplier, "rebirths": self.rebirths,
+                "supers": self.supers, "runs": self.runs, "ranks": self.ranks, "flawless": self.flawless,
                 "path_no": self.path_no, "rebirth_plan": self.rebirth_places(), "shopping": self.shopping(), "scanning": self.scanning,
                 "hive": self.hive_share, "iconics": [{"name": n, "percent": d["percent"], "working": any(
                     x["name"] == n and x["status"] == "working" for x in self.droids)}

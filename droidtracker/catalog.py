@@ -254,6 +254,16 @@ FUSIONS = {
     "KL-NK": ["RIC", "PZ", "PZ"],
 }
 
+def serves(name):
+    """The names a droid counts for in a rebirth: since game version 1.38 a fusion droid also counts for each droid in its recipe."""
+    return {name, *FUSIONS.get(name, ())}
+
+
+# One Flawless in this many crafts, by version; rarity makes no difference. From the same guide.
+FLAWLESS = dict(zip(VARIANTS, (1000, 500, 250, 125, 100, 75, 50, 50, 100)))
+FLAWLESS_NAMES = [n for n, d in DROIDS.items() if d["rarity"] != "Iconic"]  # Iconics are not crafted
+FLAWLESS_PAINTS = [[15, "Flawless paint"], [50, "Super Flawless paint"]]
+
 # How many droids the game's Droidex has for each version. Iconics come only as Default.
 DEX_SIZE = {v: 115 if v == "Default" else 101 for v in VARIANTS}
 
@@ -264,5 +274,6 @@ def chart():
              "income": None if "percent" in d or d["type"] == "protocol" else [income_of(n, v) for v in VARIANTS]} for n, d in DROIDS.items()]
     rows.sort(key=lambda r: (-RARITIES.index(r["rarity"]), -(r["income"] or [0])[0], r["name"]))
     return {"rows": rows, "mult": MULT, "ratings": RATINGS,
+            "flawless": {"odds": FLAWLESS, "names": FLAWLESS_NAMES, "paints": FLAWLESS_PAINTS},
             "fusions": [{"name": n, "parts": p} for n, p in FUSIONS.items()],
             "guide": {"start": START_SLOTS, "slots": SLOT_REBIRTHS, "kyber": KYBER_ACTIVE, "price": PRICE}}

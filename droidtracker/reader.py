@@ -13,7 +13,7 @@ def read_frame(boxes):
     dex = read_dex(boxes)
     if dex:  # it covers the whole screen, and its numbers look like droid labels
         return {"panel": None, "rebirth": None, "offers": [], "labels": [], "missions": [], "chips": None, "nova": None, "beside": [],
-                "chip_cut": None, "passing": [], "events": None, "owner": None, "hud": {}, "dex": dex}
+                "chip_cut": None, "passing": [], "events": None, "owner": None, "hud": {}, "dex": dex, "crafted": [], "supers": None}
     nova = read_nova(boxes)
     panel = None if nova else read_panel(boxes)
     rebirth = None if panel else read_rebirth(boxes)
@@ -32,6 +32,8 @@ def read_frame(boxes):
         "owner": read_owner(boxes),
         "scrap": None if panel or rebirth or nova else read_scrap(boxes),
         "carry": None if panel or rebirth or nova else read_carry(boxes),
+        "crafted": read_crafted(boxes),
+        "supers": read_supers(boxes),
         # The rebirth screen dims the HUD but its credits are still valid.
         "hud": read_hud(boxes),
     }
@@ -95,6 +97,32 @@ def read_owner(boxes):
     board = next((letters(t.split("/")[-1]) for _, _, _, t in boxes if re.match(r"\s*[O0]WNER\s*/", t.upper())), None)
     me = next((letters(t) for x, y, h, t in boxes if 0.06 < x < 0.12 and 0.86 < y < 0.892 and len(letters(t)) >= 4), None)
     return {"board": board, "me": me} if board or me else None
+
+
+def read_crafted(boxes):
+    """The messages on the left that say someone crafted a Flawless droid: who, and which. The line may come in two pieces."""
+    side, out = [b for b in boxes if b[0] < 0.35 and 0.4 < b[1] < 0.66], []
+    for x, y, h, t in side:
+        if "FLAWLESS" not in t.upper():
+            continue
+        line = " ".join(b[3] for b in sorted(b for b in side if abs(b[1] - y) < 0.009))
+        m = re.search(r"^(.*?)\s*crafted\s*a\s*flawless\s*(.+)$", line, re.I)
+        name = m and (c.match_name(m[2]) or c.match_name(m[2].strip()[1:]))  # a picture before the name can read as a letter
+        if name and "percent" not in c.DROIDS[name]:
+            out.append({"who": re.sub(r"[^A-Z0-9]", "", m[1].upper()), "name": name})
+    return out
+
+
+def read_supers(boxes):
+    """The number on the board: SUPER REBIRTH RANK: 3, with the workshop's owner above it."""
+    letters = lambda t: re.sub(r"[^A-Z0-9]", "", t.upper())
+    for x, y, h, t in boxes:
+        m = re.search(r"SUPERREBIRTHRANK(\d{1,2})$", letters(t))
+        if m:
+            owner = next((letters(b[3]).split("WORKSHOPID")[1] for b in boxes if "WORKSHOPID" in letters(b[3])
+                          and abs(b[0] - x) < 0.05 and 0 < y - b[1] < 0.06), None)
+            return {"rank": int(m[1]), "owner": owner}
+    return None
 
 
 def read_chip_cut(boxes):

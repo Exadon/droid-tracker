@@ -27,6 +27,8 @@ A fan-made tool for Windows. Not made or approved by Epic Games, Lucasfilm or Di
 - **Scrap station** (Base map): its level, the hits to the next one, and what a hit pays.
 - **Droidex**: press Scan my Droidex and go through its pages in the game; a short note sounds when a page is read. It keeps the game's counts and which droids you collected or miss. The game shows no names for missing droids, so the app works them out from their place, their fusion symbol and the droids it saw in your base.
 - **Fusion**: all 28 recipes with the droids of yours that would go in, what you still miss, and which you can make now. Recipes come from the guide at dubtrackr.win; 17 of them were checked against a second guide.
+- **Your rebirths** (Rebirths and shop): your rank, super rebirths, when you did each rebirth and how long it took, and earlier runs. Rebirth advice counts a fusion droid for each droid in its recipe.
+- **Flawless droids** (Droidex): which droids you once crafted as Flawless, what they add, the paints, and the chance per version. The app reads new ones from the game's own message; mark older ones by hand.
 - **Guide**: what the rarities, versions, droid types and the game's terms mean, with a search box.
 - **When your base changes**: open the panel of any droid you move and the app follows. If its income stops matching the list, the app names the few droids that may have moved, so you only open those panels.
 - **Following your buttons** (Settings): as a droid's panel closes, the app looks where the mouse is to guess which button you pressed. It goes by a button only after three guesses proved right. It reads no clicks or keys.
