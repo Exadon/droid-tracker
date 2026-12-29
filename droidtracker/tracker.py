@@ -79,6 +79,7 @@ def super_nova(rank):
 
 LEVEL_SHARE = 0.1045  # Hive Mind bonus for each level above the first: 0.9405 of the income at level 10, 1.881 at 19
 NEW_TIME = 600  # seconds in which a droid you just got is activated, before it counts as another one
+OVERFULL = 180  # seconds the list may hold more droids at work than the base has, before the longest unseen one goes
 STALE = 2 * 3600  # seconds without seeing a droid at work before the books may say it left
 
 
@@ -184,6 +185,8 @@ class Tracker:
     # ---- storage
     FIELDS = ("droids", "slot_override", "base", "lounge", "credits", "multiplier", "rebirths", "path_no", "rest_income", "hive_share", "dismissed", "_sightings", "_away", "_near", "_recheck", "protocol", "chips", "run_hours", "crystals", "nova", "protocol_busy", "events", "_rank_mult", "pay", "chip_count", "chip_cut", "alerts_on", "saves_on", "session", "pauses", "scanning", "_before_scan", "presses", "dex", "blueprints", "scrap", "supers", "runs", "ranks", "flawless", "chip_pay")
 
+    _over_since = None
+
     def _load(self):
         if self.path.exists():
             saved = json.loads(self.path.read_text("utf8"))
@@ -284,6 +287,7 @@ class Tracker:
                 d = next((d for d in sorted(self._same_as(frame["panel"]), key=lambda d: (d["status"] == "working") != bool(frame["panel"]["working"]))), None)
                 self._last_opened = d and {"id": d["id"], "at": now, "working": frame["panel"]["working"], "swap": frame["panel"].get("swap", False),
                                            "free": frame["panel"].get("free", False)}
+            changed |= self._cap_company(frame["panel"])
             self._warn_sale(frame["panel"])
             self._see_owner(frame.get("owner"), frame["panel"])
             changed |= self._see_flawless(frame.get("crafted")) | self._see_supers(frame.get("supers"))
@@ -532,6 +536,19 @@ class Tracker:
         if o["working"]:
             self._shown[old["id"]] = (now, "in", True)
             self._plain_seen, self._fresh, self._recheck = [], False, True
+        return True
+
+    def _cap_company(self, p):
+        """You never have more than two companions, and a panel's button says how many there are now: the rest have left."""
+        n = p.get("company") if p else None
+        room, now = 2 if n is None else min(2, n), self.clock()
+        mine = [d for d in self.droids if d["status"] == "companion"]
+        if len(mine) <= room:
+            return False
+        this = lambda d: bool(p and p.get("companion") and (d["name"], d["variant"]) == (p["name"], p["variant"]))
+        mine.sort(key=lambda d: (this(d), d["name"] in self._companions, d.get("seen", 0)), reverse=True)
+        for d in mine[room:]:
+            d["status"] = self._after_company(d)
         return True
 
     def _after_company(self, d):
@@ -1721,6 +1738,14 @@ class Tracker:
                     total = min((v / s for s in shares), key=lambda x: abs(math.log(x / self.rest_income)))
                     if 0.65 < total / self.rest_income < 1.5 and (mine[v] >= 2 or 0.8 < total / self.rest_income < 1.3):
                         fits.append((last[v], 0, total))
+        if not fits and not self.rest_income and len(shares) == 1:
+            # Your Iconics all earn the same share, so there is no pair to go by. A number seen again and again among your
+            # own droids, that is none of theirs and close to that share of the list, is theirs.
+            share, listed = min(shares), self._plain_total()
+            first = [(looks[v], v / share) for v in looks if v >= 1000 and mine[v] >= 3 and looks[v] >= 4 and listed
+                     and 0.75 < v / share / listed < 1.35 and not self._own_number(v)]
+            if first:
+                fits.append((0, 0, max(first)[1]))
         if fits:
             total = max(fits)[2]
             if not self.rest_income or abs(total - self.rest_income) > self._slack():
@@ -1748,9 +1773,11 @@ class Tracker:
 
     def _reconcile(self):
         """Keep the list in step with the base during normal play, using the total the Iconics show."""
-        if not self.rest_income or self._walking or self.scanning:
+        if self._walking or self.scanning:
             return
         self._overfull()
+        if not self.rest_income:
+            return
         listed = self._plain_total()
         if abs(listed - self._last_total) > self._slack():
             # The list changed, so older Iconic readings no longer say whether it is right.
@@ -1866,7 +1893,20 @@ class Tracker:
         """One more droid listed as working than the base has at work: somebody made room for the last one.
         One Iconic label that fits the list without exactly one droid says who."""
         at_work = sum(d["status"] in ("working", "chips") and d["type"] != "protocol" for d in self.droids)
-        if not self.base or at_work != self.base[0] + 1:
+        if not self.base or at_work <= self.base[0]:
+            self._over_since = None
+            return
+        now = self.clock()
+        self._over_since = self._over_since or now
+        if now - self._over_since > OVERFULL:  # nothing told who it was: the one not seen for the longest, in a section with too many first
+            crowded = lambda d: sum(o["type"] == d["type"] and o["status"] == "working" for o in self.droids) > self.slots(d["type"])
+            left = [d for d in self.droids if d["status"] == "working" and d["type"] != "protocol" and not d["percent"] and now - d.get("seen", 0) > OVERFULL]
+            if left:
+                max(left, key=lambda d: (crowded(d), -d.get("seen", 0)))["status"], self._over_since = "spare", None
+                self._last_total = self._plain_total()
+                self.save()
+                return
+        if at_work != self.base[0] + 1 or not self.rest_income:
             return
         shares = {d["percent"] / 100 for d in self.droids if d["percent"] and d["status"] == "working" and d["type"] != "protocol"}
         listed, now = self._plain_total(), self.clock()
@@ -2433,7 +2473,7 @@ class Tracker:
             return set()
         # A number like 2/s over a head fits several small droids, so for those only their panel counts.
         sure = lambda d: d.get("seen", 0) if c.telling(d["income"] or 0) or "panel" not in d else d["panel"]
-        spare = sorted((d for d in self.droids if d["status"] == "spare"), key=lambda d: -sure(d))
+        spare = sorted((d for d in self.droids if d["status"] == "spare"), key=lambda d: (not d["percent"], -sure(d)))  # an Iconic is the last you'd sell
         unnamed = 2 - sum(d["status"] == "companion" for d in self.droids)
         return {d["id"] for d in spare[self.lounge[0] + max(0, unnamed):]}
 

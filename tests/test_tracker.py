@@ -2121,3 +2121,54 @@ def test_scrap_station_level(t):
     sign(14, 1, 100)
     assert t.scrap["level"] == 13
     assert 20 * c.scrap_flat(3) == 180 and 20 * c.scrap_flat(4) == 260  # as paid in the game
+
+
+def test_companions_never_pile_up(t):
+    """Live session: seven droids were listed as companions, since nothing took off those that had left."""
+    for name in ("R4", "R5", "R9", "PIT"):
+        t.add(name, "Gold", status="companion")["seen"] = t.clock() - 50
+    p = panel("NAV-EX", "Stellar", 576, "battle", working=False)
+    p["panel"].update(companion=True, company=1)
+    t.observe(p)
+    assert [d["name"] for d in t.droids if d["status"] == "companion"] == ["NAV-EX"]
+    p = panel("GONK", "Gold", 8, "worker", working=False)
+    p["panel"].update(companion=False, company=0)  # both places are free
+    t.observe(p)
+    assert not [d for d in t.droids if d["status"] == "companion"]
+
+
+def test_too_many_at_work_drops_the_one_not_seen_for_longest(t):
+    base_in_step(t)
+    now = [9000.0]
+    t.clock = lambda: now[0]
+    old = next(d for d in t.droids if d["status"] == "working" and not d["percent"] and d["type"] != "protocol")
+    for d in t.droids:
+        d["seen"] = now[0]
+    old["seen"] = 100.0
+    t.slot_override = {k: 20 for k in t.slot_override}  # no section stands out
+    t.rest_income = None  # even without knowing what the base earns
+    t.base = [sum(d["status"] == "working" and d["type"] != "protocol" for d in t.droids) - 1] * 2
+    t.observe(NONE)
+    assert old["status"] == "working"
+    now[0] += 200
+    t.observe(NONE)
+    assert old["status"] == "spare" and sum(d["status"] == "working" and d["type"] != "protocol" for d in t.droids) == t.base[0]
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_total_is_found_when_all_iconics_earn_the_same_share(t, known):
+    """Live session: with only 15% Iconics at work the base's income stayed unknown, so nothing checked the list."""
+    now = [1000.0]
+    t.clock = lambda: now[0]
+    t.add("ORB-WALKER", "Beskar", 6120, status="working")
+    t.add("LOADLIFTER", "Default", 7200, status="working")
+    t.add("BB-8", "Default", status="working")
+    t.add("D-O", "Default", status="working")
+    listed = t._plain_total()
+    v = round(listed * 0.15 * (1.05 if known else 2))
+    for _ in range(6):
+        now[0] += 3
+        t.observe({**NONE, "labels": [{"income": 6120.0, "bonus": None, "pile": True}, {"income": float(v), "bonus": None}]})
+    assert (t.rest_income is not None) == known
+    if known:
+        assert t.rest_income == pytest.approx(v / 0.15)

@@ -348,9 +348,11 @@ def read_panel(boxes):
         # Name, variant and income all agreeing means one look is enough.
         "sure": bool(by_income and variant in (None, by_income)),
         # With a companion place still free, a normal droid offers COMPANION and a companion offers SWAP.
-        "companion": (_slots(boxes, "SWAP") or [2, 2])[0] == 1,
+        # COMPANION 2/2 is on one of your two companions (61 of 85 panels on record, the rest mid-swap).
+        "companion": (_slots(boxes, "SWAP") or [2, 2])[0] == 1 or _slots(boxes, "COMPANION") == [2, 2],
+        "company": (_slots(boxes, "SWAP") or _slots(boxes, "COMPANION") or [None])[0],  # how many you have with you
         # With both places taken, SWAP trades this droid for one of the two.
-        "free": "COMPANION" in words and "SWAP" not in words,  # a place is free
+        "free": "COMPANION" in words and "SWAP" not in words and _slots(boxes, "COMPANION") != [2, 2],  # a place is free
         "swap": "SWAP" in words and (_slots(boxes, "SWAP") or [2, 2])[0] != 1,
         "work": _slots(boxes, "WORK"),
         "lounge": _slots(boxes, "LOUNGE"),
