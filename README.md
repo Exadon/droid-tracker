@@ -50,3 +50,7 @@ Droid data is in `droidtracker/data`, collected from fan guides (December 2026).
 
 Check a saved screenshot: `.venv\Scripts\python -m droidtracker --image shot.png`
 Tests: `.venv\Scripts\python -m pip install pytest`, then `.venv\Scripts\python -m pytest`
+
+## License
+
+The code is under the [MIT license](LICENSE): use it, change it and share it, as long as you keep the license text with it. Game names and droid data belong to their owners.
