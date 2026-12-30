@@ -46,7 +46,10 @@ def test_a_droid_not_on_the_list_and_another_base(t):
     d = {"name": "R2-D2", "variant": "Gold", "income": 1, "type": "astromech"}
     assert one(t, panel(d, False))["title"] == "Not on your list yet"
     t.set_place("other")
-    assert not decide(t, panel(d, False))["cards"]
+    assert decide(t, panel(d, False))["cards"]  # only your own droids have a panel
+    mine = t.droids[0]
+    got = decide(t, {**NONE, "labels": [{"income": mine["income"], "bonus": None}]})
+    assert not got["cards"] and "someone else" in got["note"]
 
 
 def test_conveyor(t):

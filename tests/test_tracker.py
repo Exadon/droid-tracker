@@ -1658,8 +1658,6 @@ def test_a_base_just_started_over_is_not_judged(t):
 
 def test_you_can_say_whose_base_it_is(home):
     home.set_place("other")
-    home.observe(panel("GONK", "Default", 2, "worker", working=False))
-    assert not any(d["name"] == "GONK" for d in home.droids)
     visit(home, 240770.0, 772200.0, 643500.0, times=6)  # home again
     assert home.snapshot()["place"] == {"at": "mine", "said": False}
     home.set_place("mine")
@@ -1668,6 +1666,21 @@ def test_you_can_say_whose_base_it_is(home):
     home.now[0] += 60
     visit(home, 240770.0, 772200.0, 643500.0)
     assert home.visiting is None
+
+
+def test_opening_your_droid_ends_a_visit(t):
+    """Live: the visiting button was pressed by mistake just after a super rebirth, and nothing ended it."""
+    t.add("ARG", "Gold", status="working")
+    open_ = lambda working, companion: t.observe({**NONE, "panel": {**panel("ARG", "Galactic", 1000, "worker", working=working)["panel"], "companion": companion}})
+    t.set_place("other")
+    open_(False, True)  # a companion follows you to other bases, but it is yours
+    assert t.visiting and any(d["variant"] == "Galactic" for d in t.droids)
+    t.observe(NONE)
+    open_(False, False)
+    assert not t.visiting and t.snapshot()["place"]["at"] != "other"
+    t.set_place("other")
+    open_(True, False)
+    assert not t.visiting
 
 
 def test_the_owner_board_settles_it(home):

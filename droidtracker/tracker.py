@@ -277,8 +277,6 @@ class Tracker:
                 if cut == self._cut_guess and cut != self.chip_cut:
                     self.chip_cut, changed = cut, True
                 self._cut_guess = cut
-            if self.visiting:  # you said this is not your base, so nothing you open here is yours
-                frame = {**frame, "panel": None}
             self._judge_press(frame["panel"])
             changed |= self._see_panel(frame["panel"])
             if frame["panel"]:
@@ -1329,14 +1327,14 @@ class Tracker:
                     return
 
     def _see_owner(self, owner, panel):
-        """The board with the owner's name settles whose base this is. So does the panel of a droid at work: only
-        your own droids have one."""
+        """The board with the owner's name settles whose base this is. So does a droid's panel, as only your
+        own droids have one, unless it is a companion's: those follow you to other bases."""
         if owner and owner["me"]:
             self._me = owner["me"]
         board = owner and owner["board"]
         if board and self._me:
             mine = difflib.SequenceMatcher(None, board, self._me).ratio() > 0.75
-        elif panel and panel["working"]:
+        elif panel and (panel["working"] or not panel.get("companion")):
             mine = True
         else:
             return

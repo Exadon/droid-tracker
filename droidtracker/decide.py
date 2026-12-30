@@ -145,8 +145,6 @@ def decide(t, frame):
             return answer(note="That is the rebirth screen. What you have and still need is under Next rebirth.", tab="now reb")
         moves, now, p = t.suggestions(), t.clock(), frame.get("panel")
         if p:
-            if away:
-                return answer(note="This looks like someone else's base, so there is nothing to decide. If it is yours, press This is my base.")
             return answer([_yours(t, p, moves)])
         carry, offers = frame.get("carry"), list(frame.get("offers") or [])
         new = ([(carry, True)] if carry else []) + [(o, False) for o in offers]
@@ -165,9 +163,10 @@ def decide(t, frame):
         cards.sort(key=lambda x: ["buy", "check", "sell"].index(x["do"]))
         if cards:
             return answer(cards)
-        if not away:
-            seen = _over_heads(t, frame.get("labels") or [])
-            if seen:
-                panel = lambda d: {**{k: d[k] for k in ("name", "variant", "income", "percent", "type", "bonus")}, "working": True}
-                return answer([_yours(t, panel(d), moves) for d in seen], "Known by the number over its head. Open a panel for a surer answer.")
+        if away:
+            return answer(note="The app takes this for someone else's base, so it does not judge the droids at work here. If it is yours, open any droid's panel or press This is my base.")
+        seen = _over_heads(t, frame.get("labels") or [])
+        if seen:
+            panel = lambda d: {**{k: d[k] for k in ("name", "variant", "income", "percent", "type", "bonus")}, "working": True}
+            return answer([_yours(t, panel(d), moves) for d in seen], "Known by the number over its head. Open a panel for a surer answer.")
         return answer(note="No droid could be read. Open a droid's panel, or stand close to the one you mean, and scan again.")
