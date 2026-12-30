@@ -21,6 +21,7 @@ A fan-made tool for Windows. Not made or approved by Epic Games, Lucasfilm or Di
 - **Tabs**: Overview, Base map, Rebirths and shop, My droids, Droid chart, Droidex, Fusion, Guide and Settings. Events, alerts and your main numbers stay in view above them.
 - **Events**: the top of the page shows the event going on, how long it lasts, its boost, and what your multiplier drops to when it ends.
 - **Droids to get**: every droid the rebirths up to 20 ask for, with its price, the upgrade chips it takes and the chips you have.
+- **Scan and decide** (top of the page): press it and the app looks at the game right away and says what to do with what it sees: a droid whose panel is open, a droid on the conveyor, the blueprint in your hands, or a droid at work in front of you. If the page covers the game, go back to it; the scan waits up to 2 minutes, a short note sounds when it is done, and until then you get the answer for the droid you opened last.
 - **Arrival alert**: a sound and a note on the page when one of those droids passes on the conveyor while it is on your screen. Switch it off under Droids to get.
 - **Droid chart**: every droid by rarity with its price, income per version and a value rating from S to D; the ones you have are outlined.
 - **Worth upgrading** (My droids, and dashed cells in the Droid chart): resting droids and blueprints that would beat your weakest droid at work after an upgrade, with the chips it takes. The game never lists your blueprints, so the app notes the ones you carry; add or remove them by hand if needed.

@@ -20,6 +20,7 @@ from rapidocr_onnxruntime import RapidOCR
 from rapidocr_onnxruntime.utils.infer_engine import ONNXRuntimeError, OrtInferSession
 
 from . import catalog as c
+from .decide import decide
 from .dex import colourful, read_places
 from .reader import button_at, read_frame, read_labels, read_passing
 
@@ -416,6 +417,10 @@ WALK_PART = 0.72   # share of the screen height kept in walk pictures
 WALK_WIDTH = 1820  # the reader would enlarge a smaller picture to this anyway
 
 
+ASK_WAIT = 120  # seconds "Scan and decide" waits for the game to show
+ASK_LOOKS = 3  # pictures it may take; the first may be blurred
+ASK_LAST = 180  # seconds a panel you opened still counts as the droid you mean while the game is out of sight
+
 STILL = 4  # how little the small picture may change (of 255) while you stand still or have a menu open
 FULL_EVERY = {True: 6, False: 12}  # seconds between full looks while you move around, with the graphics card and without; stopping or opening a menu brings one right away
 
@@ -437,6 +442,8 @@ class Watcher(threading.Thread):
         self.pages, self.dex_title, self.dex_odd = DexPages(self), None, []
         self.dex_until = 0  # look at the Droidex only, as long as it stays open
         self.open = None  # the last panel read: its facts and texts
+        self.last_panel = None  # when a panel was last read, and its facts
+        self.asked, self.answer = None, None  # "Scan and decide": when you pressed it, and what came out
 
     def run(self):
         # Stay out of the game's way: one thread, below the game's priority.
@@ -472,6 +479,34 @@ class Watcher(threading.Thread):
                         reader, quick = TextReader(), BeltReader()
                     time.sleep(3)
 
+    def ask(self, on=True):
+        """You pressed Scan and decide. With the game out of sight, the droid you opened last is judged at once,
+        and the scan itself follows as soon as the game shows."""
+        self.asked, self.answer = time.time() if on else None, None
+        if on and self.last_panel and time.time() - self.last_panel[0] < ASK_LAST and not fortnite_area():
+            self.answer = {**decide(self.tracker, self.last_panel[1]), "at": time.time(), "opened": time.time() - self.last_panel[0]}
+
+    def scan_now(self, reader, grab):
+        """Read what is on the screen and say what to do with it."""
+        asked, facts = self.asked, None
+        hidden = time.time() - asked > 2  # you had to go back to the game first, so a sound tells you it is done
+        for i in range(ASK_LOOKS):
+            area = fortnite_area()
+            if not area:
+                return  # gone again: keep waiting
+            image = picture(grab.grab(area))
+            facts = self.look(reader, image)
+            if not self.paused:
+                self.tracker.observe({**facts, "panel": None})  # the spotter counts panels
+            if any(facts.get(k) for k in ("panel", "offers", "carry", "nova", "rebirth", "dex")):
+                break
+            time.sleep(0.2)
+        answer = {**decide(self.tracker, facts), "at": time.time()}
+        if self.asked == asked:  # not cancelled or pressed again meanwhile
+            self.asked, self.answer = None, answer
+            if hidden and self.tracker.on_page:
+                self.tracker.on_page()
+
     def read_panel(self, reader, shots):
         """Read one opened panel; use the spare picture if the first is unclear."""
         best = self.open = None
@@ -483,6 +518,7 @@ class Watcher(threading.Thread):
                     break
         if best["panel"]:
             self.tracker.observe({**best, "hud": {}})
+            self.last_panel = (time.time(), best)
             self.open = (best["panel"], self.boxes)
         else:
             self.tracker.missed += 1
@@ -535,6 +571,11 @@ class Watcher(threading.Thread):
         return True
 
     def step(self, reader, quick, grab):
+        if self.asked:
+            if time.time() - self.asked > ASK_WAIT:
+                self.asked, self.answer = None, {"cards": [], "note": "The game did not show, so nothing was scanned. Press the button again when you are ready.", "tab": None, "at": time.time()}
+            elif fortnite_area():
+                return self.scan_now(reader, grab)
         if self.paused:
             self.status = "Paused"
             return

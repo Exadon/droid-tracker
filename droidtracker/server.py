@@ -1,6 +1,7 @@
 """Dashboard on this computer only (127.0.0.1)."""
 import json
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -70,6 +71,8 @@ def make_server(tracker, watcher, port):
             if b.get("on"):
                 tracker.new_walk()
             watcher.walk = "ready" if b.get("on") else None
+        elif path == "/api/decide" and watcher:
+            watcher.ask(bool(b.get("on", True)))
         elif path == "/api/pause" and watcher:
             watcher.paused = bool(b.get("on"))
         else:
@@ -102,7 +105,8 @@ def make_server(tracker, watcher, port):
                 s["todo"] = todo(s)
                 s["page"] = PAGE.stat().st_mtime_ns // 10**6  # open pages reload themselves when this changes
                 s["watcher"] = {"status": watcher.status, "seconds": watcher.quick_seconds or watcher.seconds,
-                                "paused": watcher.paused, "card": watcher.card["on"], "belt": [watcher.quick_seconds, watcher.looks], "queue": watcher.queue.qsize(),
+                                "paused": watcher.paused, "card": watcher.card["on"], "asked": bool(watcher.asked),
+                                "answer": watcher.answer and {**watcher.answer, "ago": time.time() - watcher.answer["at"]}, "belt": [watcher.quick_seconds, watcher.looks], "queue": watcher.queue.qsize(),
                                 "walk": watcher.walk, "pictures": len(watcher.pictures),
                                 "dex": [watcher.pages.queue.qsize(), watcher.dex_odd]} if watcher else None
                 return self.send(200, json.dumps(s).encode())

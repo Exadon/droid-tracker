@@ -113,6 +113,7 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 .disc.free{color:var(--dim);height:36px;margin-top:48px}.pad .no{text-shadow:none}.pad:has(.free) .no{top:36px}.disc.free:before{border:2px dashed #55708f;background:#0b142299;box-shadow:none}.k-conveyor .disc:before{display:none}
 .pad .num{display:block;text-align:center;color:var(--dim)}.pad.go .disc:after{content:"";position:absolute;left:-3px;right:-3px;bottom:-6px;height:37px;border-radius:50%;border:2px solid var(--gold)}.pad .no{position:absolute;top:0;left:calc(50% + 20px);margin:0;z-index:1}
 @media(max-width:860px){.map{grid-template-columns:minmax(0,1fr);gap:12px}.map>svg{display:none}}
+#decide .face{margin-right:12px;flex:none}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".25" stop-color="#ffb13b"/><stop offset=".5" stop-color="#4be07a"/><stop offset=".75" stop-color="#3fd0ff"/><stop offset="1" stop-color="#c58bff"/></linearGradient>
@@ -136,8 +137,9 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <div id="bellbox"><button type="button" id="bell" aria-expanded="false" aria-controls="todo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a1.5 1.5 0 0 0-1.5 1.5v.7A6.5 6.5 0 0 0 5.500 10.500V16L3.500 18v1h17v-1l-2-2v-5.500a6.500 6.500 0 0 0-5-6.300v-.7A1.500 1.500 0 0 0 12 2zm-2.300 18a2.300 2.300 0 0 0 4.600 0z"/></svg><span id="bellno" hidden></span><span class="vh" id="belltext">To do</span></button>
 <section class="card" id="todo" aria-label="Worth doing soon" hidden><h2>Worth doing soon</h2><ul id="todolist"></ul><button type="button" id="unhide" hidden></button></section></div>
 <header><h1>Droid Tracker</h1><div id="status" role="status"></div>
-<button id="visit">I'm visiting a base</button><button id="pause">Pause reading</button><button id="walk">Record my walk</button><button id="scan">Start list over</button></header>
+<button id="ask" class="go">Scan and decide</button><button id="visit">I'm visiting a base</button><button id="pause">Pause reading</button><button id="walk">Record my walk</button><button id="scan">Start list over</button></header>
 
+<section class="card banner" id="decide" role="status" hidden></section>
 <section class="card banner" id="place" role="status" hidden><div class="row"><span style="flex:1;min-width:220px"><b>Someone else's base.</b> <span id="placewhy"></span></span><button id="home">This is my base</button></div></section>
 <section class="card" id="check" role="status" hidden></section>
 <section class="card banner" id="walkbox" hidden><b id="walktext" role="status"></b></section>
@@ -627,6 +629,14 @@ function saving(){
  put('savelist',ids.map(({d,x})=>`<li class="s pic1">${face(d)}<div><b>${full(d)}</b>${star(d)}<div class="dim">${esc(x.why)} <b>Where:</b> ${where(x.at)}.</div></div></li>`).join('')||'<li class="dim">You have none of the droids they need yet.</li>');
  $('saveson').checked=S.saves_on}
 $('saveson').onchange=e=>post('settings',{saves_on:e.target.checked});$('savetest').onclick=()=>post('chime',{which:'save'});
+const DO={buy:'t-work',work:'t-work',keep:'t-keep',check:'t-check',sell:'t-sell'};
+function deciding(w){
+ const a=w&&w.answer,ask=w&&w.asked;$('ask').hidden=!w;$('ask').disabled=!!ask||S.scanning||!!(w&&(w.walk||w.pictures));$('ask').textContent=ask?'Scanning…':'Scan and decide';$('decide').hidden=!a&&!ask;
+ const wait=!a||a.opened!=null?'Go back to Fortnite and look at the droid, or open its panel. It scans as soon as the game shows, and a short note sounds when it is done.':'';
+ const to=(a&&a.tab||'').split(' ');
+ put('decide',`<div class="head"><h2>${a?'What to do':'Scanning'}</h2><button type="button" data-x="1">${ask?'Cancel':'Close'}</button></div>${ask&&wait?`<p>${wait}</p>`:''}${a?`<p class="dim">${a.opened!=null?`The droid you opened ${t(a.opened)} ago, until the game shows.`:`Scanned ${a.ago<60?'just now':t(a.ago)+' ago'}.`}</p><ul>${a.cards.map(x=>`<li class="s pic1">${face(x,x.type,1)}<div><span class="tag ${DO[x.do]}">${esc(x.title)}</span> <b>${x.unread?esc(x.name):full(x)}</b>${x.gain?` <span class="gain">+${n(x.gain)}/s</span>`:x.value?` <span class="dim">${n(x.value)}/s</span>`:''}${x.price?` <span class="dim">costs ${n(x.price)}</span>`:''}<div class="dim">${esc(x.why)}</div></div></li>`).join('')}</ul>${a.note?`<p>${esc(a.note)}</p>`:''}${a.tab?`<button type="button" data-tab="${to[0]}" data-to="${to[1]||''}">Show me</button>`:''}`:''}`)}
+$('ask').onclick=async()=>{$('ask').blur();await post('decide',{on:true});$('decide').scrollIntoView({block:'nearest'})};
+$('decide').onclick=e=>{const d=e.target.dataset;if(d.x){e.target.blur();post('decide',{on:false})}if(d.tab){e.target.blur();tab(d.tab,true);$(d.to)?.closest('.card').scrollIntoView()}};
 function arrival(a){
  $('alert').hidden=!a;
  put('alert',a?`<h2>On the conveyor now</h2><div class="ev">${ico(a.type)}<b>${a.variant?full(a):esc(a.name)}</b><span>${a.need=='Default'?'any version':esc(a.need)} needed for rebirth ${a.rank}</span></div>${a.maybe?'<div class="dim">You may still have one in your lounge, so check before buying.</div>':''}`:'')}
@@ -642,7 +652,7 @@ function draw(){
  $('walk').classList.toggle('go',k.state=='changed'&&!k.look?.length||k.state=='unknown');
  $('unlisted').hidden=!S.unlisted.length||S.check.state!='changed'&&S.check.state!='unknown'||(w&&(w.walk||w.pictures));const uk=JSON.stringify(S.unlisted);if(uk!=lastU){lastU=uk;$('unl').innerHTML=S.unlisted.map(u=>`<li class="s row" data-k="${esc(u.key)}"><span>${u.missing>1?u.missing+' × ':''}${u.income?n(u.income)+'/s':'On a mission'}</span>${u.options.map(o=>`<button data-n="${esc(o.name)}" data-v="${o.variant}" style="border-color:var(--${o.type})">Add ${full(o)}</button>`).join('')}<button data-x="1">Not mine</button></li>`).join('')}
  const ik=JSON.stringify(S.iconics);if(ik!=lastI){lastI=ik;$('icons').innerHTML=S.iconics.map(d=>`<label><input type="checkbox" data-n="${esc(d.name)}"${d.working?' checked':''}>${esc(d.name)} (${d.percent}%)</label>`).join('')}
- $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);chipStation(S.chip_station);guide();$('alerts').checked=S.alerts_on;
+ $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);deciding(w);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);chipStation(S.chip_station);guide();$('alerts').checked=S.alerts_on;
  $('top').innerHTML=`<div class="main"><span>Estimated income</span><b>${n(S.total)}/s</b></div><div><span>Credits</span><b>${n(S.credits)}</b></div>
  <div><span>Multiplier</span><b>${S.multiplier}x</b></div><div><span>Collected since ${at(S.session.start)}</span><b>${n(S.session.earned)}</b></div>
  <div><span>Really earned per hour</span><b>${S.pay?n(S.pay.rate*3600):'–'}</b></div><div><span>Spent since then</span><b>${n(S.session.spent)}</b></div>`;
