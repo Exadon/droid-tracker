@@ -340,3 +340,12 @@ def test_scrap_sign_and_carried_blueprint():
     held = [(0.37, 0.42, 0.02, "R8"), (0.37, 0.445, 0.02, "KYBER")]
     assert read_carry(held + [toss]) == {"name": "R8", "variant": "Kyber"}
     assert read_carry(held) is None and read_carry(held[:1] + [toss]) is None
+
+
+def test_bonus_below_the_income_is_still_a_bonus():
+    """Live session: with a low Hive Mind the bonus is less than the income, and every droid at work lost its bonus."""
+    at = lambda y, t, x=0.765: (x, y, 0.028, t)
+    from droidtracker.reader import read_labels
+    assert read_labels([at(0.147, "24K/s"), at(0.185, "+22.57K/s")]) == [{"income": 24000.0, "bonus": 22570.0}]
+    two = read_labels([at(0.147, "24K/s"), at(0.185, "2.80K/s")])  # no plus: another droid behind it
+    assert sorted((l["income"], l["bonus"]) for l in two) == [(2800.0, None), (24000.0, None)]

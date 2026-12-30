@@ -457,7 +457,7 @@ def read_labels(boxes):
         if plus:
             continue
         under = sorted((not p, by - y, j) for j, (bx, by, p, r) in enumerate(rates)
-                       if j != i and j not in taken and 0 < by - y < 0.08 and abs(bx - x) < 0.04 and r > income)
+                       if j != i and j not in taken and 0 < by - y < 0.08 and abs(bx - x) < 0.04 and (p or r > income))  # with a low Hive Mind the bonus is less than the income
         if under:
             taken.update((i, under[0][2]))
             # Without a plus in front, it may be the number of another droid that stands lower in the picture.

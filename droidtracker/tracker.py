@@ -80,6 +80,7 @@ def super_nova(rank):
 LEVEL_SHARE = 0.1045  # Hive Mind bonus for each level above the first: 0.9405 of the income at level 10, 1.881 at 19
 NEW_TIME = 600  # seconds in which a droid you just got is activated, before it counts as another one
 OVERFULL = 180  # seconds the list may hold more droids at work than the base has, before the longest unseen one goes
+UNSEEN = 45 * 60  # seconds of play without seeing a droid whose neighbours you did see
 STALE = 2 * 3600  # seconds without seeing a droid at work before the books may say it left
 
 
@@ -900,8 +901,9 @@ class Tracker:
                     d["panel"] = self.clock()
         else:
             resting = [d for d in same if d["status"] == "spare"] or same
-            if p["working"] and len(same) == 1:
-                same[0]["seen"] = self.clock()
+            busy = [d for d in same if d["status"] == "working"] or same
+            if p["working"] and (len(same) == 1 or busy is not same):  # a twin at rest doesn't matter; of twins at work, one look vouches for one
+                max(busy, key=lambda d: d.get("seen", 0))["seen"] = self.clock()
             if not p["working"]:  # with identical spares, one look only vouches for one of them
                 max(resting, key=lambda d: d.get("seen", 0))["seen"] = self.clock()
             for d in same:
@@ -1789,7 +1791,7 @@ class Tracker:
                 self._iconic_back()
             return
         self._bad_since = self._bad_since or self.clock()
-        if self._balance():
+        if self._balance() or gap < 0 and self._passed_over(-gap):
             return
         if gap > 0 and (self._missing_twin(gap) or self._put_back(gap)):
             self._last_total = self._plain_total()  # only the list was wrong, so the Iconic reading still counts
@@ -1839,6 +1841,23 @@ class Tracker:
             return self.worth(income, d["type"], d["variant"])
         weight = round(d["bonus"] / d["income"] / self.hive_share) if d["income"] and self.hive_share else 0
         return income * (1 + self.hive_share * weight)
+
+    def _passed_over(self, over):
+        """The list earns more than the base does, so some droid on it left. You weren't shown one for long, while you did see most
+        of the others in its section: that one is no longer at work."""
+        now = self.clock()
+        if now - self._bad_since < 60:
+            return False
+        crew = [d for d in self.droids if d["status"] == "working" and not d["percent"] and d["type"] != "protocol"]
+        for d in sorted(crew, key=lambda d: d.get("seen", 0)):
+            mates = [o for o in crew if o["type"] == d["type"] and o is not d]
+            fresh = sum(self._played(o) < UNSEEN / 2 for o in mates)
+            if self._played(d) > UNSEEN and fresh >= 3 and fresh >= 0.6 * len(mates) and self._exact(d) <= over + self._slack():
+                d["status"], self._bad_since = "spare", now
+                self._last_total = self._plain_total()  # only the list was wrong, so the Iconic reading still counts
+                self.save()
+                return True
+        return False
 
     def _balance(self):
         """The books: a full base earns exactly what its droids earn together. If the list does not add up, look

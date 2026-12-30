@@ -2172,3 +2172,25 @@ def test_total_is_found_when_all_iconics_earn_the_same_share(t, known):
     assert (t.rest_income is not None) == known
     if known:
         assert t.rest_income == pytest.approx(v / 0.15)
+
+
+def test_a_working_droids_panel_counts_when_its_twin_rests(t):
+    """Live session: the panel of JO9-4MN Beskar at work was opened, yet it stayed 'not seen for two hours'."""
+    work, rest = t.add("JO9-4MN", "Beskar", status="working"), t.add("JO9-4MN", "Beskar", status="spare")
+    work["seen"] = rest["seen"] = 10.0
+    t.observe(panel("JO9-4MN", "Beskar", 31200, "worker", bonus=29340))
+    assert work["seen"] > 10 and rest["seen"] == 10 and (work["status"], rest["status"]) == ("working", "spare")
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_a_droid_you_walked_past_without_seeing_has_left(t, passed):
+    now = [50000.0]
+    t.clock = lambda: now[0]
+    names = ("SEN-TRI", "RIC", "PLNK", "EGL", "LO")
+    crew = [t.add(n, "Beskar", status="working") for n in names]
+    for d in crew:
+        d["seen"] = now[0] - (10 if passed else 7200)
+    crew[0]["seen"] = now[0] - 7200
+    t.rest_income, t._fresh, t._bad_since, t._last_total = t._plain_total() - t.value(crew[0]), True, now[0] - 100, t._plain_total()
+    t._reconcile()
+    assert (crew[0]["status"] == "spare") == passed and all(d["status"] == "working" for d in crew[1:])

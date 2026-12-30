@@ -402,7 +402,7 @@ class Watcher(threading.Thread):
     """All reading happens in this one thread, one thing at a time and on one core. Reading on several cores
     nearly doubled the game's frame time (18 to 34 ms, December 2026)."""
 
-    def __init__(self, tracker, pause=0.5, log=None):
+    def __init__(self, tracker, pause=0.3, log=None):
         super().__init__(daemon=True)
         self.tracker, self.pause, self.log = tracker, pause, log
         self.queue = queue.Queue(60)
@@ -431,7 +431,7 @@ class Watcher(threading.Thread):
                 try:
                     try:
                         busy = self.pictures or self.walk == "recording"
-                        rest = 0.05 if time.time() < self.dex_until else max(self.pause, min(1.2, 0.7 * (time.time() - began)))  # leave the game some air after each look
+                        rest = 0.05 if time.time() < self.dex_until else max(self.pause, min(1.2, 0.3 * (time.time() - began)))  # leave the game some air after each look
                         shots = self.queue.get(timeout=0.05 if busy else rest)
                         began = time.time()
                         self.closed(shots["mouse"]) if isinstance(shots, dict) else self.read_panel(reader, shots)
