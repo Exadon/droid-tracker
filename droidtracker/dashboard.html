@@ -113,6 +113,7 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 .disc.free{color:var(--dim);height:36px;margin-top:48px}.pad .no{text-shadow:none}.pad:has(.free) .no{top:36px}.disc.free:before{border:2px dashed #55708f;background:#0b142299;box-shadow:none}.k-conveyor .disc:before{display:none}
 .pad .num{display:block;text-align:center;color:var(--dim)}.pad.go .disc:after{content:"";position:absolute;left:-3px;right:-3px;bottom:-6px;height:37px;border-radius:50%;border:2px solid var(--gold)}.pad .no{position:absolute;top:0;left:calc(50% + 20px);margin:0;z-index:1}
 @media(max-width:860px){.map{grid-template-columns:minmax(0,1fr);gap:12px}.map>svg{display:none}}
+#fmlist .face{margin-right:12px;flex:none}#fmlist .how{margin:4px 0;padding-left:20px}#fmlist .how li{border:0;padding:0;margin:2px 0;list-style:decimal}
 #decide .face{margin-right:12px;flex:none}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -229,6 +230,10 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <p class="dim">Chances and the 1% come from the guide at dubtrackr.win. The app has not measured them in your game.</p></section>
 </div>
 <div role="tabpanel" id="p-fuse" aria-labelledby="t-fuse" hidden>
+<section class="card" id="fmcard"><h2>Fusion droids you're missing</h2><p id="fmtop"></p>
+<div class="row"><label>Show the ones I never made <select id="fmver"><option value="">in any version</select></label></div>
+<ul id="fmlist"></ul><button type="button" id="fmall" hidden></button>
+<p class="dim">Prices are for the conveyor; which droids pass is luck. Fusing uses up all three, and each one here is counted on its own, so making one can change what the next needs.</p></section>
 <section class="card"><h2>Fusion recipes</h2>
 <p class="dim">Put these three droids in the Fusion Tank to get the fusion droid. The order does not matter. The three droids are used up.</p>
 <p id="fusetop"></p>
@@ -556,11 +561,37 @@ for(const i of['wfind','wmiss'])$(i).oninput=flawless;
 /* The Fusion tab: each recipe with the droids of yours that would go in, spares first. */
 function fuseSetup(){
  $('frar').innerHTML+=[...new Set(C.rows.map(r=>r.rarity))].filter(r=>r!='Iconic').map(r=>`<option>${r}`).join('');
- for(const i of['frar','ftype','ffind','fall','fnew'])$(i).oninput=fuse}
+ for(const i of['frar','ftype','ffind','fall','fnew'])$(i).oninput=fuse;
+ $('fmver').innerHTML+=V.map(v=>`<option value="${v}">${v=='Default'?'as a plain one':'in '+v}`).join('');$('fmver').oninput=missing}
+const spend=d=>['working','chips','mission'].includes(d.status)?3:S.saves?.[d.id]?2:d.status=='companion'?1:0; /* what using this droid up would hurt */
+const serving=(x,has=9)=>{const v=d=>V.indexOf(d.variant);return S.shopping.rows.filter(w=>!w.done&&(w.name==x.name||x.parts.includes(w.name))).flatMap(w=>w.steps.filter(s=>v(s)<=has&&(!w.own||v(s)>v(w.own))).map(s=>`rebirth ${s.rank} (${esc(w.name)}, ${s.variant=='Default'?'any version':tint(s.variant)})`))};
+let fmMore=false;
+function missing(){
+ if(!C||!S||!C.fusions)return;
+ const by=new Map(C.rows.map(r=>[r.name,r])),sure=S.dex?.sure||{},pick=$('fmver').value,low=pick?V.indexOf(pick):0,v=d=>V.indexOf(d.variant),mine=S.droids.filter(d=>!d.gone),ver=low?' '+tint(V[low]):'';
+ const seen=x=>(pick?[pick]:V).map(k=>sure[k]?.[x.name]),price=r=>{const m=low?C.guide?.price?.[r.rarity]?.[low]:1;return r.cost&&m?r.cost*m:null};
+ const list=C.fusions.filter(x=>!seen(x).includes(true)).map(x=>{
+  const names=[...new Set(x.parts)],use=[],gaps=[];
+  for(const k of names){const want=x.parts.filter(p=>p==k).length,p1=price(by.get(k)),dear=p1==null||p1>(S.credits||0)*.05,a=mine.filter(d=>d.name==k&&v(d)>=low&&(dear||spend(d)<2&&v(d)==low)).sort((p,q)=>spend(p)-spend(q)||v(p)-v(q)).slice(0,want);
+   use.push(...a);if(a.length<want)gaps.push({r:by.get(k),n:want-a.length,own:mine.filter(d=>d.name==k&&v(d)<low).sort((p,q)=>v(q)-v(p))[0]})}
+  /* A cheap one is bought rather than using up a busy droid or a better version. The lowest version decides, so for a certain version one of the three must be exactly that. */
+  if(pick&&!gaps.length&&!use.some(d=>v(d)==low))gaps.push({r:by.get(use.shift().name),n:1});
+  const cost=gaps.reduce((a,g)=>{const p=price(g.r);return a==null||p==null?null:a+p*g.n},0),free=!gaps.length&&use.every(d=>spend(d)<2),gives=gaps.length?low:Math.min(...use.map(v));
+  return {...x,r:by.get(x.name),use,gaps,cost,free,sure:seen(x).includes(false),gives,serve:serving(x,gives)}})
+  .sort((a,b)=>b.free-a.free||!!a.gaps.length-!!b.gaps.length||(a.cost??1e99)-(b.cost??1e99));
+ const spot={working:'it is at work, so its slot needs another droid',chips:'it is in the upgrade chip station',mission:'it is on a mission',companion:'it is with you'};
+ const row=x=>{const rich=x.cost!=null&&S.credits!=null&&x.cost<=S.credits,tag=x.free?['t-work','Make it now']:!x.gaps.length?['t-keep','You have all three']:rich?['t-keep','You can afford it']:['t-check',x.use.length?`You have ${x.use.length} of 3`:'You have none of the three'];
+  return `<li class="s pic1">${face({name:x.name,variant:V[x.gives]},x.r.type,1)}<div><span class="tag ${tag[0]}">${tag[1]}</span> <b>${esc(x.name)}</b> ${tint(x.r.rarity)}${x.gaps.length?` <span class="dim">${x.cost==null?'price not known':`costs ${n(x.cost)}`}</span>`:''}${x.sure?'':' <span class="dim">(probably missing)</span>'}
+  <ol class="how">${x.use.map(d=>`<li>Use your <b>${full(d)}</b>: ${S.saves?.[d.id]&&spend(d)<3?'but a rebirth needs it, so get another one first':spot[d.status]||'it is resting'}.</li>`).join('')}${x.gaps.map(g=>{const p=price(g.r);return `<li>${g.own&&g.n==1?`Upgrade your <b>${tier(g.own)}</b>, or buy`:'Buy'} ${g.n>1?g.n+' x ':''}<b>${esc(g.r.name)}</b>${ver}${p?`, ${n(p)}${g.n>1?' each':''}`:''}.</li>`}).join('')}<li>Put all three in the Fusion Tank. You get a ${x.gives?tint(V[x.gives]):'plain'} ${esc(x.name)}.</li></ol>${x.serve.length?`<div class="dim">It would also count for ${x.serve.join(', ')}.</div>`:''}</div></li>`};
+ const all=C.fusions.length,un=list.filter(x=>!x.sure).length,known=Object.keys(sure).length;
+ put('fmtop',!known?'The app does not know yet which ones you made. Press <b>Scan my Droidex</b> on the Droidex tab and go through its pages. Until then, this lists them all.':!list.length?'<b class="gain">None. You have made all of them.</b>':`You have made <b>${all-list.length} of ${all}</b>${pick?` in ${pick=='Default'?'the plain version':tint(pick)}`:''}. The easiest ones are on top.${un?` For ${un} the Droidex scan could not tell for sure, so ${un>1?'they are':'it is'} marked as probably missing.`:''}`);
+ put('fmlist',(fmMore?list:list.slice(0,5)).map(row).join(''));
+ $('fmall').hidden=list.length<6;$('fmall').textContent=fmMore?'Show only the easiest 5':`Show all ${list.length}`}
+$('fmall').onclick=()=>{fmMore=!fmMore;missing()};
 function fuse(){
  if(!C||!S||!C.fusions)return;
  const by=new Map(C.rows.map(r=>[r.name,r])),sure=S.dex?.sure||{},f=$('ffind').value.trim().toUpperCase(),v=d=>V.indexOf(d.variant);
- const cost=d=>['working','chips','mission'].includes(d.status)?3:S.saves?.[d.id]?2:d.status=='companion'?1:0;
+ const cost=spend;
  const mine=S.droids.filter(d=>!d.gone),recipes=C.fusions.map(x=>{
   const names=[...new Set(x.parts)],own=names.map(k=>mine.filter(d=>d.name==k)),need=names.map(k=>x.parts.filter(p=>p==k).length);
   let got=own.map((a,i)=>[...a].sort((p,q)=>cost(p)-cost(q)||v(q)-v(p)).slice(0,need[i]));
@@ -568,12 +599,12 @@ function fuse(){
   /* The lowest version decides, so don't spend a better one than that. */
   if(all)got=own.map((a,i)=>[...a].sort((p,q)=>cost(p)-cost(q)||(v(p)<low)-(v(q)<low)||v(p)-v(q)).slice(0,need[i]));
   const r=by.get(x.name),had=V.filter(k=>sure[k]?.[x.name]===true),miss=V.filter(k=>sure[k]?.[x.name]===false);
-  const serve=S.shopping.rows.filter(w=>!w.done&&(w.name==x.name||x.parts.includes(w.name))).flatMap(w=>w.steps.filter(s=>!w.own||v(s)>v(w.own)).map(s=>`rebirth ${s.rank} (${esc(w.name)}, ${s.variant=='Default'?'any version':tint(s.variant)})`));
+  const serve=serving(x);
   return {...x,r,all,low,had,miss,serve,have:got.flat().length,free:all&&got.flat().every(d=>cost(d)<2),slots:names.flatMap((k,i)=>Array.from({length:need[i]},(_,j)=>({name:k,d:got[i][j]})))}});
  const where=d=>({working:'at work',chips:'making chips',mission:'on a mission',companion:'with you'}[d.status]||'resting');
  const card=x=>`<article class="fuse${x.free?' can':''}"><div class="made">${face({name:x.name,variant:x.all?V[x.low]:'Default'},x.r.type,1)}<div><h3>${esc(x.name)}</h3><div class="labels"><span class="L-${esc(x.r.rarity)}">${esc(x.r.rarity)}</span><span>${cap(x.r.type)}</span></div><div class="dim">${x.r.income?`${n(x.r.income[0])}/s plain`:'Boosts a section'}</div></div></div>
   <ul>${x.slots.map(({name,d})=>`<li class="${d?'':'gap'}">${face({name,variant:d?.variant},by.get(name).type)}<b>${d?full(d):esc(name)}</b>${d?star(d,false):''}<small>${d?where(d):`missing${by.get(name).cost?`, ${n(by.get(name).cost)} plain`:''}`}</small></li>`).join('')}</ul>
-  <p>${x.all?`${x.free?'<b class="gain">You can make this now</b>':'<b>You have all three</b>, but at least one is at work or saved for a rebirth'}. It would be ${x.low?tint(V[x.low]):'a plain one'}.`:`You have ${x.have} of 3.`}${x.had.length?` <span class="dim">In your Droidex as ${x.had.map(k=>k=='Default'?'plain':tint(k)).join(', ')}.</span>`:x.miss.length?' <span class="dim">Not in your Droidex yet.</span>':''}${x.serve.length?`<br><span class="dim">Would count for ${x.serve.join(', ')}.</span>`:''}</p></article>`;
+  <p>${x.all?`${x.free?'<b class="gain">You can make this now</b>':'<b>You have all three</b>, but at least one is at work or saved for a rebirth'}. It would be ${x.low?tint(V[x.low]):'a plain one'}.`:`You have ${x.have} of 3.`}${x.had.length?` <span class="dim">In your Droidex as ${x.had.map(k=>k=='Default'?'plain':tint(k)).join(', ')}.</span>`:x.miss.length?' <span class="dim">Not in your Droidex yet.</span>':''}${x.serve.length?`<br><span class="dim">Can count for ${x.serve.join(', ')}, if it has that version.</span>`:''}</p></article>`;
  const rows=recipes.filter(x=>(!$('frar').value||x.r.rarity==$('frar').value)&&(!$('ftype').value||x.r.type==$('ftype').value)&&(!f||[x.name,...x.parts].some(k=>k.includes(f)))&&(!$('fall').checked||x.all)&&(!$('fnew').checked||!x.had.length));
  const best=(a,b)=>(b.r.cost||0)-(a.r.cost||0),group=(t,a)=>a.length?`<h3 class="fgroup">${t}</h3><div class="fuses">${a.sort(best).map(card).join('')}</div>`:'';
  const can=recipes.filter(x=>x.free).length,all=recipes.filter(x=>x.all).length;
@@ -652,7 +683,7 @@ function draw(){
  $('walk').classList.toggle('go',k.state=='changed'&&!k.look?.length||k.state=='unknown');
  $('unlisted').hidden=!S.unlisted.length||S.check.state!='changed'&&S.check.state!='unknown'||(w&&(w.walk||w.pictures));const uk=JSON.stringify(S.unlisted);if(uk!=lastU){lastU=uk;$('unl').innerHTML=S.unlisted.map(u=>`<li class="s row" data-k="${esc(u.key)}"><span>${u.missing>1?u.missing+' × ':''}${u.income?n(u.income)+'/s':'On a mission'}</span>${u.options.map(o=>`<button data-n="${esc(o.name)}" data-v="${o.variant}" style="border-color:var(--${o.type})">Add ${full(o)}</button>`).join('')}<button data-x="1">Not mine</button></li>`).join('')}
  const ik=JSON.stringify(S.iconics);if(ik!=lastI){lastI=ik;$('icons').innerHTML=S.iconics.map(d=>`<label><input type="checkbox" data-n="${esc(d.name)}"${d.working?' checked':''}>${esc(d.name)} (${d.percent}%)</label>`).join('')}
- $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);deciding(w);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);chipStation(S.chip_station);guide();$('alerts').checked=S.alerts_on;
+ $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);deciding(w);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();missing();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);chipStation(S.chip_station);guide();$('alerts').checked=S.alerts_on;
  $('top').innerHTML=`<div class="main"><span>Estimated income</span><b>${n(S.total)}/s</b></div><div><span>Credits</span><b>${n(S.credits)}</b></div>
  <div><span>Multiplier</span><b>${S.multiplier}x</b></div><div><span>Collected since ${at(S.session.start)}</span><b>${n(S.session.earned)}</b></div>
  <div><span>Really earned per hour</span><b>${S.pay?n(S.pay.rate*3600):'–'}</b></div><div><span>Spent since then</span><b>${n(S.session.spent)}</b></div>`;
