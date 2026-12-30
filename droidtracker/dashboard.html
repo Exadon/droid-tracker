@@ -57,6 +57,10 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 .vD{background:#17212f}.tag,.v,.pill{border-radius:3px}.ico{filter:drop-shadow(0 0 4px currentColor)}.chart .ico,table .ico{filter:none}
 @media(max-width:560px){main{padding:12px}h1{font-size:24px}.tabs button{padding:8px 10px}.sec{grid-template-columns:1fr auto auto}.sec .bar{grid-column:1/-1;grid-row:2}}
 .star{color:var(--gold);font-size:13px;font-weight:600;white-space:nowrap}.pad .star{position:absolute;z-index:1;top:0;right:calc(50% + 20px);font-size:16px;line-height:1;text-shadow:0 0 4px #000,0 0 4px #000}.stop{border-color:var(--battle);box-shadow:0 0 16px #ff6b6b55}.stop h2{color:var(--battle)}
+.subs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.subs button{padding:6px 14px;border-radius:999px;color:var(--dim);background:#0e1726}.subs button:hover{color:var(--text)}.subs button[aria-selected=true]{color:var(--gold);border-color:var(--gold);background:#1b2233}
+.tabs .gear{margin-left:auto;padding:9px 12px;display:grid;place-items:center}
+#menubox{position:relative}#menulist{position:absolute;right:0;top:calc(100% + 8px);z-index:21;width:min(300px,calc(100vw - 32px));margin:0;box-shadow:0 8px 26px #000c}#menulist button{width:100%;text-align:left}#menulist p{margin:4px 0 14px;font-size:13px}#menulist p:last-child{margin-bottom:0}#checktext+button{margin-top:10px}
+@media(max-width:760px){header{position:relative}#menubox{position:static}#menulist{left:0;right:auto;top:100%}}
 #bellbox{position:fixed;top:6px;right:max(12px,calc(50vw - 570px));z-index:20}header,.tabs{padding-right:62px}
 #bell{position:relative;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card)}#bell.soon{color:var(--gold);border-color:var(--gold)}#bell.now{color:var(--battle);border-color:var(--battle);box-shadow:0 0 12px #ff6b6b66}
 #bellno{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:12px;font-weight:700;line-height:20px;letter-spacing:0;background:var(--gold);color:#111}#bell.now #bellno{background:var(--battle)}
@@ -138,12 +142,17 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <div id="bellbox"><button type="button" id="bell" aria-expanded="false" aria-controls="todo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a1.5 1.5 0 0 0-1.5 1.5v.7A6.5 6.5 0 0 0 5.500 10.500V16L3.500 18v1h17v-1l-2-2v-5.500a6.500 6.500 0 0 0-5-6.300v-.7A1.500 1.500 0 0 0 12 2zm-2.300 18a2.300 2.300 0 0 0 4.600 0z"/></svg><span id="bellno" hidden></span><span class="vh" id="belltext">To do</span></button>
 <section class="card" id="todo" aria-label="Worth doing soon" hidden><h2>Worth doing soon</h2><ul id="todolist"></ul><button type="button" id="unhide" hidden></button></section></div>
 <header><h1>Droid Tracker</h1><div id="status" role="status"></div>
-<button id="ask" class="go">Scan and decide</button><button id="pause">Pause reading</button><button id="walk">Record my walk</button><button id="visit">I'm visiting a base</button><button id="scan">Start list over</button></header>
+<button id="resume" class="go" hidden>Resume reading</button><button id="ask" class="go">Scan and decide</button>
+<div id="menubox"><button type="button" id="menu" aria-expanded="false" aria-controls="menulist">More</button><div class="card" id="menulist" hidden>
+<button id="walk">Record my walk</button><p class="dim">Fills in the list while you walk through your base.</p>
+<button id="visit">I'm visiting a base</button><p class="dim">Keeps someone else's droids off your list. Ends when you open one of your own.</p>
+<button id="pause">Pause reading</button><p class="dim">The app stops looking at the game until you resume.</p>
+<button id="scan">Start list over</button><p class="dim">Builds a new list from scratch. You can cancel and keep the old one.</p></div></div></header>
 
 <section class="card banner" id="decide" role="status" hidden></section>
 <section class="card banner" id="place" role="status" hidden><div class="row"><span style="flex:1;min-width:220px"><b>Someone else's base.</b> <span id="placewhy"></span></span><button id="home">This is my base</button></div></section>
-<section class="card" id="check" role="status" hidden></section>
-<section class="card banner" id="walkbox" hidden><b id="walktext" role="status"></b></section>
+<section class="card" id="check" hidden><div id="checktext" role="status"></div><button type="button" id="walknow" class="go" hidden>Record my walk</button></section>
+<section class="card banner" id="walkbox" hidden><b id="walktext" role="status"></b> <button type="button" id="walkstop">Stop recording</button></section>
 <section class="card banner" id="scanbox" hidden><h2>Building a new list</h2>
 <p>Go back to Fortnite, walk through all your sections, then open the panel of each droid in your lounge. Nothing from your old list is used, except which Iconics you own. The list finishes by itself once your walk is read.</p>
 <div class="row"><b id="scancount"></b><button class="go" id="scandone">Finish scan</button><button id="scancancel">Cancel and keep my old list</button></div></section>
@@ -155,8 +164,9 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <section class="card banner stop" id="warning" role="alert" hidden></section>
 <section class="card banner" id="events" hidden></section>
 <section class="card top" id="top"></section>
-<div class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="t-now" aria-controls="p-now" aria-selected="false" tabindex="-1">Overview</button><button role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1">Base map</button><button role="tab" id="t-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1">Rebirths and shop</button><button role="tab" id="t-mine" aria-controls="p-mine" aria-selected="false" tabindex="-1">My droids<span class=pill id=unlcount hidden></span></button><button role="tab" id="t-chart" aria-controls="p-chart" aria-selected="false" tabindex="-1">Droid chart</button><button role="tab" id="t-dex" aria-controls="p-dex" aria-selected="false" tabindex="-1">Droidex</button><button role="tab" id="t-fuse" aria-controls="p-fuse" aria-selected="false" tabindex="-1">Fusion</button><button role="tab" id="t-guide" aria-controls="p-guide" aria-selected="false" tabindex="-1">Guide</button><button role="tab" id="t-set" aria-controls="p-set" aria-selected="false" tabindex="-1">Settings</button></div>
-<div role="tabpanel" id="p-now" aria-labelledby="t-now" hidden>
+<div class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="m-now" aria-controls="g-now" aria-selected="false" tabindex="-1">Now</button><button role="tab" id="m-base" aria-controls="g-base" aria-selected="false" tabindex="-1">My base<span class=pill id=unlcount hidden></span></button><button role="tab" id="m-goals" aria-controls="g-goals" aria-selected="false" tabindex="-1">Goals</button><button role="tab" id="m-coll" aria-controls="g-coll" aria-selected="false" tabindex="-1">Collection</button><button role="tab" id="m-ref" aria-controls="g-ref" aria-selected="false" tabindex="-1">Reference</button><button role="tab" id="m-set" aria-controls="g-set" aria-selected="false" tabindex="-1" class="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 2h4l.6 2.700 1.900.8 2.300-1.500 2.800 2.800-1.500 2.300.8 1.900 2.700.6v4l-2.700.6-.8 1.900 1.500 2.300-2.800 2.800-2.300-1.500-1.900.8L14 22h-4l-.6-2.700-1.900-.8-2.300 1.500-2.800-2.800 1.500-2.300-.8-1.900L.4 14v-4l2.700-.6.8-1.900-1.500-2.300 2.800-2.800 2.300 1.500 1.900-.8zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button></div>
+<div role="tabpanel" class="group" id="g-now" aria-labelledby="m-now" hidden>
+<div class="leaf" id="p-now" hidden>
 <div class="cols"><div>
 <section class="card"><h2>Suggested changes</h2><ul id="sugg"></ul></section>
 <section class="card"><div class="head"><h2 id="rebtitle">Next rebirth</h2><button class="re" data-re="rebirth" aria-label="Rescan the rebirth screen">Rescan</button></div><div id="reb"></div></section>
@@ -166,32 +176,15 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <section class="card" id="sellcard" hidden><h2>Droids you can sell</h2><p class="dim" id="sellnote"></p><ul id="selllist"></ul><p class="dim" id="sellmore"></p></section>
 </div></div>
 </div>
-<div role="tabpanel" id="p-map" aria-labelledby="t-map" hidden>
+</div>
+<div role="tabpanel" class="group" id="g-base" aria-labelledby="m-base" hidden>
+<div class="subs" role="tablist" aria-label="My base"><button role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1">Map</button><button role="tab" id="t-work" aria-controls="p-work" aria-selected="false" tabindex="-1">At work</button><button role="tab" id="t-lounge" aria-controls="p-lounge" aria-selected="false" tabindex="-1">Lounge</button><button role="tab" id="t-up" aria-controls="p-up" aria-selected="false" tabindex="-1">Upgrades</button><button role="tab" id="t-stations" aria-controls="p-stations" aria-selected="false" tabindex="-1">Stations</button></div>
+<div role="tabpanel" class="leaf" id="p-map" aria-labelledby="t-map" hidden>
 <section class="card"><div class="head"><h2>Base map</h2><div class="row"><div class="two" role="group" aria-label="Show the map as"><button id="aspic" aria-pressed="true">Picture</button><button id="aslist" aria-pressed="false">List</button></div><button id="arrange" aria-pressed="false">Move things</button></div></div>
 <p class="dim" id="mapnote" role="status"></p><div id="mapinfo" role="status" hidden></div><div class="map" id="map"></div><div id="mapaway"></div></section>
-<section class="card" id="chipcard"><h2>Upgrade chip station</h2><div id="chipst"></div></section>
-<section class="card" id="scrapcard"><h2>Scrap station</h2><div id="scrap"></div></section>
 </div>
-<div role="tabpanel" id="p-plan" aria-labelledby="t-plan" hidden>
-<div class="cols"><div>
-<section class="card"><h2 id="shophead">Droids to get</h2><div id="shop"></div><div class="row"><label><input type="checkbox" id="alerts"> Play a sound when one of these shows up on the conveyor</label><button type="button" id="chime">Test sound</button></div></section>
-</div><div>
-<section class="card"><h2>Your rebirths</h2><div id="ranks"></div></section>
-<section class="card"><h2>Super rebirth</h2><div id="super"></div>
-<form class="row" id="runform"><label>Hours played this run <input type="number" id="run_h" min="0" max="9999" step="0.5" placeholder="?"></label><label>Super rebirths done <input type="number" id="sup_n" min="0" max="999" step="1" placeholder="?"></label><button>Save</button></form>
-<p class="dim">Count from your last super rebirth. After that the app adds the time it sees you play. The number of super rebirths is also on the board in your base; look at it and the app fills it in.</p></section>
-<section class="card"><div class="head"><h2>Nova Shop</h2><button class="re" data-re="nova" aria-label="Rescan the Nova Shop">Rescan</button></div><div id="nova"></div></section>
-</div></div>
-</div>
-<div role="tabpanel" id="p-mine" aria-labelledby="t-mine" hidden>
+<div role="tabpanel" class="leaf" id="p-work" aria-labelledby="t-work" hidden>
 <section class="card" id="unlisted" hidden><h2>Seen in your base, not on your list</h2><p class="dim">Read from the numbers above their heads. Add the ones that are really in your base. Where a number fits several droids, pick the right one.</p><ul id="unl"></ul></section>
-<section class="card" id="loungecard"><div class="head"><h2>Lounge <span class="dim" id="lcount"></span></h2><button class="re" data-re="lounge">Rescan lounge and companions</button></div>
-<p class="dim" id="lnote"></p>
-<div class="wrap"><table class="dt"><thead><tr><th>Droid</th><th>Variant</th><th class="num">At work it would earn</th><th>What to do</th><th>Doing</th><th></th></tr></thead><tbody id="lrows"></tbody></table></div>
-<details id="awaybox"><summary id="awayhead"></summary><p class="dim">Your lounge can't hold these as well, so they were sold, fused or put to work. A lounge rescan clears out the ones that are gone.</p><div class="wrap"><table class="dt"><tbody id="arows"></tbody></table></div></details></section>
-<section class="card" id="upcard"><h2>Worth upgrading</h2><p class="dim">Droids in your lounge, companions and blueprints that would earn more than your weakest droid at work after an upgrade. Each is compared with the same weakest one, so do one, then look again.</p><div id="upbest"></div><div class="wrap"><table class="dt"><thead><tr><th>Droid</th><th>Upgrade to</th><th class="num">Chips</th><th class="num">Extra income</th><th>In place of</th></tr></thead><tbody id="uprows"></tbody></table></div>
-<h3 style="margin:18px 0 4px">Your blueprints</h3><p class="dim">The game never lists your blueprints, so the app notes the ones it sees you carry and drops each when the droid is built. If you sold one, remove it. Missing one? Add it here.</p><ul id="bplist"></ul>
-<form class="row" id="bpform"><input id="bpname" list="names" placeholder="Droid name" aria-label="Blueprint's droid" required><select id="bpvar" aria-label="Blueprint's version"></select><button>Add blueprint</button><span class="dim" id="bperr" role="alert"></span></form></section>
 <section class="card"><div class="head"><h2>Droids at work <span class="dim" id="count"></span></h2></div>
 <form class="row" id="addform"><input id="name" list="names" placeholder="Droid name" aria-label="Droid name" required><datalist id="names"></datalist>
 <select id="variant" aria-label="Variant"></select><button>Add droid</button><span class="dim" id="adderr" role="alert"></span></form>
@@ -202,16 +195,46 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <section class="card"><h2>Iconic droids working</h2><p class="dim">Tick the ones in your work slots now.</p><div class="row" id="icons"></div></section>
 </div></div>
 </div>
-<div role="tabpanel" id="p-chart" aria-labelledby="t-chart" hidden>
-<section class="card"><h2>Droid chart: rarity and value</h2>
-<p class="dim">Plain credits a second for each droid and version, before your multiplier and bonuses. Ratings use one scale for all, so you can compare any two cells.</p>
-<div class="key" id="ckey"></div>
-<div class="row"><label>Rarity <select id="crar"><option value="">All</select></label><label>Section <select id="ctype"><option value="">All<option value="worker">Worker<option value="astromech">Astromech<option value="battle">Battle</select></label><label>Find <input id="cfind" type="search" placeholder="Droid name"></label><label><input type="checkbox" id="cmine"> Only droids I have</label><label><input type="checkbox" id="cup"> Only worthwhile upgrades</label></div>
-<div class="chart" tabindex="0" role="region" aria-label="Droid chart"><table><thead id="chead"></thead><tbody id="crows"></tbody></table></div>
-<details><summary>What each version multiplies income by</summary><div class="chart"><table><thead id="mhead"></thead><tbody id="mrows"></tbody></table></div></details>
-<p class="dim" id="cnote"></p></section>
+<div role="tabpanel" class="leaf" id="p-lounge" aria-labelledby="t-lounge" hidden>
+<section class="card" id="loungecard"><div class="head"><h2>Lounge <span class="dim" id="lcount"></span></h2><button class="re" data-re="lounge">Rescan lounge and companions</button></div>
+<p class="dim" id="lnote"></p>
+<div class="wrap"><table class="dt"><thead><tr><th>Droid</th><th>Variant</th><th class="num">At work it would earn</th><th>What to do</th><th>Doing</th><th></th></tr></thead><tbody id="lrows"></tbody></table></div>
+<details id="awaybox"><summary id="awayhead"></summary><p class="dim">Your lounge can't hold these as well, so they were sold, fused or put to work. A lounge rescan clears out the ones that are gone.</p><div class="wrap"><table class="dt"><tbody id="arows"></tbody></table></div></details></section>
 </div>
-<div role="tabpanel" id="p-dex" aria-labelledby="t-dex" hidden>
+<div role="tabpanel" class="leaf" id="p-up" aria-labelledby="t-up" hidden>
+<section class="card" id="upcard"><h2>Worth upgrading</h2><p class="dim">Droids in your lounge, companions and blueprints that would earn more than your weakest droid at work after an upgrade. Each is compared with the same weakest one, so do one, then look again.</p><div id="upbest"></div><div class="wrap"><table class="dt"><thead><tr><th>Droid</th><th>Upgrade to</th><th class="num">Chips</th><th class="num">Extra income</th><th>In place of</th></tr></thead><tbody id="uprows"></tbody></table></div>
+<h3 style="margin:18px 0 4px">Your blueprints</h3><p class="dim">The game never lists your blueprints, so the app notes the ones it sees you carry and drops each when the droid is built. If you sold one, remove it. Missing one? Add it here.</p><ul id="bplist"></ul>
+<form class="row" id="bpform"><input id="bpname" list="names" placeholder="Droid name" aria-label="Blueprint's droid" required><select id="bpvar" aria-label="Blueprint's version"></select><button>Add blueprint</button><span class="dim" id="bperr" role="alert"></span></form></section>
+</div>
+<div role="tabpanel" class="leaf" id="p-stations" aria-labelledby="t-stations" hidden>
+<div class="cols"><div>
+<section class="card" id="chipcard"><h2>Upgrade chip station</h2><div id="chipst"></div></section>
+</div><div>
+<section class="card" id="scrapcard"><h2>Scrap station</h2><div id="scrap"></div></section>
+</div></div>
+</div>
+</div>
+<div role="tabpanel" class="group" id="g-goals" aria-labelledby="m-goals" hidden>
+<div class="subs" role="tablist" aria-label="Goals"><button role="tab" id="t-get" aria-controls="p-get" aria-selected="false" tabindex="-1">Droids to get</button><button role="tab" id="t-ranks" aria-controls="p-ranks" aria-selected="false" tabindex="-1">Rebirths</button><button role="tab" id="t-nova" aria-controls="p-nova" aria-selected="false" tabindex="-1">Nova Shop</button></div>
+<div role="tabpanel" class="leaf" id="p-get" aria-labelledby="t-get" hidden>
+<section class="card"><h2 id="shophead">Droids to get</h2><div id="shop"></div><div class="row"><label><input type="checkbox" id="alerts"> Play a sound when one of these shows up on the conveyor</label><button type="button" id="chime">Test sound</button></div></section>
+</div>
+<div role="tabpanel" class="leaf" id="p-ranks" aria-labelledby="t-ranks" hidden>
+<div class="cols"><div>
+<section class="card"><h2>Super rebirth</h2><div id="super"></div>
+<form class="row" id="runform"><label>Hours played this run <input type="number" id="run_h" min="0" max="9999" step="0.5" placeholder="?"></label><label>Super rebirths done <input type="number" id="sup_n" min="0" max="999" step="1" placeholder="?"></label><button>Save</button></form>
+<p class="dim">Count from your last super rebirth. After that the app adds the time it sees you play. The number of super rebirths is also on the board in your base; look at it and the app fills it in.</p></section>
+</div><div>
+<section class="card"><h2>Your rebirths</h2><div id="ranks"></div></section>
+</div></div>
+</div>
+<div role="tabpanel" class="leaf" id="p-nova" aria-labelledby="t-nova" hidden>
+<section class="card"><div class="head"><h2>Nova Shop</h2><button class="re" data-re="nova" aria-label="Rescan the Nova Shop">Rescan</button></div><div id="nova"></div></section>
+</div>
+</div>
+<div role="tabpanel" class="group" id="g-coll" aria-labelledby="m-coll" hidden>
+<div class="subs" role="tablist" aria-label="Collection"><button role="tab" id="t-dex" aria-controls="p-dex" aria-selected="false" tabindex="-1">Droidex</button><button role="tab" id="t-fuse" aria-controls="p-fuse" aria-selected="false" tabindex="-1">Fusion</button><button role="tab" id="t-flaw" aria-controls="p-flaw" aria-selected="false" tabindex="-1">Flawless</button></div>
+<div role="tabpanel" class="leaf" id="p-dex" aria-labelledby="t-dex" hidden>
 <section class="card"><div class="head"><h2>Your Droidex</h2><button class="re" data-re="dex">Scan my Droidex</button></div><p id="dextop"></p>
 <div class="wrap"><table class="dt"><thead><tr><th>Version</th><th style="width:40%">Collected</th><th class="num">Count</th><th>Bonus in the game</th><th>Read</th></tr></thead><tbody id="dexrows"></tbody></table></div>
 <p class="dim">These are the game's own counts. They update when you open that version in the game. Kyber has a separate count for each crystal colour; the bar is for the highest one the app saw. Guides online say 20 different droids of one colour unlock its lightsaber.</p></section>
@@ -219,17 +242,8 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <p class="dim"><b class="gain">&#10003;</b> you have collected it. <b class="miss">&#10007;</b> you still miss it. <b>?</b> the page was read, but the app can't tell yet which droid is which: the game shows no names for the ones you miss. An empty place means that page was not scanned.</p>
 <div class="row"><label>Rarity <select id="drar"><option value="">All</select></label><label>Section <select id="dtype"><option value="">All<option value="worker">Worker<option value="astromech">Astromech<option value="battle">Battle<option value="protocol">Protocol</select></label><label>Find <input id="dfind" type="search" placeholder="Droid name"></label><label>Not collected in <select id="dmiss"><option value="">Any</select></label></div>
 <div class="chart" tabindex="0" role="region" aria-label="Droidex checklist"><table><thead id="dhead"></thead><tbody id="drows"></tbody></table></div></section>
-<section class="card" id="flawcard"><h2>Flawless droids</h2>
-<p class="dim">Every droid you craft or fuse has a small chance to come out Flawless. The first Flawless of each droid adds 1% to your base earnings for good, and you keep that after a super rebirth. A second one of the same droid adds nothing.</p>
-<div id="flawtop"></div>
-<div class="row"><label>Find <input id="wfind" type="search" placeholder="Droid name"></label><label><input type="checkbox" id="wmiss"> Only ones I don't have</label></div>
-<p class="dim">Press a droid to mark it as Flawless or take the mark off. The app marks new ones itself when the game says on the left that you crafted one.</p>
-<div id="flaws"></div>
-<details><summary>Your chances by version</summary><div class="wrap"><table class="dt"><thead><tr><th>Version</th><th class="num">Normal</th><th class="num">2x</th><th class="num">4x</th></tr></thead><tbody id="flawodds"></tbody></table></div>
-<ul><li><b>2x:</b> with the Flawless Charm from the Nova Shop (500 crystals), or with WG-22 as your companion.</li><li><b>4x:</b> with both. An event that doubles the chance raises it further.</li><li>The version decides the chance. Rarity makes no difference, so cheap Kyber and Stellar droids are the easiest way to new ones.</li><li>A crafting boost makes droids faster, but does not change the chance of each one.</li></ul></details>
-<p class="dim">Chances and the 1% come from the guide at dubtrackr.win. The app has not measured them in your game.</p></section>
 </div>
-<div role="tabpanel" id="p-fuse" aria-labelledby="t-fuse" hidden>
+<div role="tabpanel" class="leaf" id="p-fuse" aria-labelledby="t-fuse" hidden>
 <section class="card" id="fmcard"><h2>Fusion droids you're missing</h2><p id="fmtop"></p>
 <div class="row"><label>Show the ones I never made <select id="fmver"><option value="">in any version</select></label></div>
 <ul id="fmlist"></ul><button type="button" id="fmall" hidden></button>
@@ -247,7 +261,30 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <li><b>Rebirths:</b> a fusion droid also counts for a rebirth that asks for one of its ingredients, in the version asked for or higher. The app counts them that way. A Kyber one that Huyang has not activated does not count.</li></ul>
 <p class="dim">Recipes and rules come from the Droidex guide at dubtrackr.win for game version 1.43.3. A second guide lists 17 of the 28 recipes and agrees on all of them. The app has not seen them used in your game, so check the game's own recipe before you use up a droid you value.</p></section>
 </div>
-<div role="tabpanel" id="p-guide" aria-labelledby="t-guide" hidden>
+<div role="tabpanel" class="leaf" id="p-flaw" aria-labelledby="t-flaw" hidden>
+<section class="card" id="flawcard"><h2>Flawless droids</h2>
+<p class="dim">Every droid you craft or fuse has a small chance to come out Flawless. The first Flawless of each droid adds 1% to your base earnings for good, and you keep that after a super rebirth. A second one of the same droid adds nothing.</p>
+<div id="flawtop"></div>
+<div class="row"><label>Find <input id="wfind" type="search" placeholder="Droid name"></label><label><input type="checkbox" id="wmiss"> Only ones I don't have</label></div>
+<p class="dim">Press a droid to mark it as Flawless or take the mark off. The app marks new ones itself when the game says on the left that you crafted one.</p>
+<div id="flaws"></div>
+<details><summary>Your chances by version</summary><div class="wrap"><table class="dt"><thead><tr><th>Version</th><th class="num">Normal</th><th class="num">2x</th><th class="num">4x</th></tr></thead><tbody id="flawodds"></tbody></table></div>
+<ul><li><b>2x:</b> with the Flawless Charm from the Nova Shop (500 crystals), or with WG-22 as your companion.</li><li><b>4x:</b> with both. An event that doubles the chance raises it further.</li><li>The version decides the chance. Rarity makes no difference, so cheap Kyber and Stellar droids are the easiest way to new ones.</li><li>A crafting boost makes droids faster, but does not change the chance of each one.</li></ul></details>
+<p class="dim">Chances and the 1% come from the guide at dubtrackr.win. The app has not measured them in your game.</p></section>
+</div>
+</div>
+<div role="tabpanel" class="group" id="g-ref" aria-labelledby="m-ref" hidden>
+<div class="subs" role="tablist" aria-label="Reference"><button role="tab" id="t-chart" aria-controls="p-chart" aria-selected="false" tabindex="-1">Droid chart</button><button role="tab" id="t-guide" aria-controls="p-guide" aria-selected="false" tabindex="-1">Guide</button></div>
+<div role="tabpanel" class="leaf" id="p-chart" aria-labelledby="t-chart" hidden>
+<section class="card"><h2>Droid chart: rarity and value</h2>
+<p class="dim">Plain credits a second for each droid and version, before your multiplier and bonuses. Ratings use one scale for all, so you can compare any two cells.</p>
+<div class="key" id="ckey"></div>
+<div class="row"><label>Rarity <select id="crar"><option value="">All</select></label><label>Section <select id="ctype"><option value="">All<option value="worker">Worker<option value="astromech">Astromech<option value="battle">Battle</select></label><label>Find <input id="cfind" type="search" placeholder="Droid name"></label><label><input type="checkbox" id="cmine"> Only droids I have</label><label><input type="checkbox" id="cup"> Only worthwhile upgrades</label></div>
+<div class="chart" tabindex="0" role="region" aria-label="Droid chart"><table><thead id="chead"></thead><tbody id="crows"></tbody></table></div>
+<details><summary>What each version multiplies income by</summary><div class="chart"><table><thead id="mhead"></thead><tbody id="mrows"></tbody></table></div></details>
+<p class="dim" id="cnote"></p></section>
+</div>
+<div role="tabpanel" class="leaf" id="p-guide" aria-labelledby="t-guide" hidden>
 <section class="card"><h2>Rarities, lowest to highest</h2>
 <p class="dim">Rarity belongs to the droid and never changes. It sets the price and how much the droid can earn. Colours follow the labels in the game.</p>
 <div class="wrap"><table class="dt"><thead><tr><th>Rarity</th><th class="num">Droids</th><th class="num">Price</th><th class="num">Plain income a second</th><th class="num">As Stellar</th></tr></thead><tbody id="grar"></tbody></table></div></section>
@@ -259,13 +296,15 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <section class="card"><div class="head"><h2>Terms</h2><label>Find <input id="gfind" type="search" placeholder="Hive Mind"></label></div>
 <div id="gterms">
 <div class="tgroup"><h3>Droids at work</h3><dl><div class="term"><dt>Work slot</dt><dd>A place in your base where a droid earns. Rebirths open more of them.</dd></div><div class="term"><dt>Credits</dt><dd>The money. Droids at work make them every second, and they pile up until you collect them.</dd></div><div class="term"><dt>Multiplier</dt><dd>The number with an x at the bottom of your screen, such as 45.8x. Everything your base earns is multiplied by it. Rebirths, super rebirths and events raise it.</dd></div><div class="term"><dt>Hive Mind</dt><dd>A bonus for Scourge droids that grows with each one at work. Other droids only get it in the section where SCOURGE PRIME stands.</dd></div><div class="term"><dt>Droid perk</dt><dd>A small extra on some droids, such as faster crafting. It is listed on the droid's panel.</dd></div><div class="term"><dt>Upgrade chips</dt><dd>Used to raise a droid to the next version. Rarer droids and higher versions cost more.</dd></div><div class="term"><dt>Upgrade chip station</dt><dd>The droid you put here makes upgrade chips instead of credits. Higher versions make more.</dd></div></dl></div>
-<div class="tgroup"><h3>Droids not at work</h3><dl><div class="term"><dt>Lounge</dt><dd>Where droids rest. They earn nothing there, but you keep them for swaps and rebirths.</dd></div><div class="term"><dt>Companion</dt><dd>A droid that follows you. You can have two, and they do not take up a work slot.</dd></div><div class="term"><dt>Companion trait</dt><dd>What a droid does for you while it is a companion. You find it out at the Scanner.</dd></div><div class="term"><dt>Conveyor</dt><dd>The belt where droids for sale pass by, each with its name and price.</dd></div><div class="term"><dt>Sandcrawler</dt><dd>Where special droids appear. The game announces them on screen, for example a Diamond Droid (Rare).</dd></div><div class="term"><dt>Blueprint</dt><dd>What you carry back after buying a droid. Your base then builds the droid from it.</dd></div><div class="term"><dt>Fusion</dt><dd>Combining droids in the Fusion Tank, using a recipe from the Droidex. The Fusion tab lists them all. The count on a droid's panel, such as 1/3, seems to be how full the tank is.</dd></div><div class="term"><dt>Scrap</dt><dd>Getting rid of what you do not need at the scrap station, for credits and sometimes upgrade chips.</dd></div><div class="term"><dt>Flawless</dt><dd>A rare, perfect craft of a droid. The first of each droid adds 1% to your base earnings for good. 15 different ones unlock the Flawless paint, 50 the Super Flawless paint. The Droidex tab lists yours.</dd></div><div class="term"><dt>Droidex</dt><dd>The game's collection book. It shows which droids you have found in each version and pays a bonus for full sets.</dd></div></dl></div>
+<div class="tgroup"><h3>Droids not at work</h3><dl><div class="term"><dt>Lounge</dt><dd>Where droids rest. They earn nothing there, but you keep them for swaps and rebirths.</dd></div><div class="term"><dt>Companion</dt><dd>A droid that follows you. You can have two, and they do not take up a work slot.</dd></div><div class="term"><dt>Companion trait</dt><dd>What a droid does for you while it is a companion. You find it out at the Scanner.</dd></div><div class="term"><dt>Conveyor</dt><dd>The belt where droids for sale pass by, each with its name and price.</dd></div><div class="term"><dt>Sandcrawler</dt><dd>Where special droids appear. The game announces them on screen, for example a Diamond Droid (Rare).</dd></div><div class="term"><dt>Blueprint</dt><dd>What you carry back after buying a droid. Your base then builds the droid from it.</dd></div><div class="term"><dt>Fusion</dt><dd>Combining droids in the Fusion Tank, using a recipe from the Droidex. They are all under Collection, Fusion. The count on a droid's panel, such as 1/3, seems to be how full the tank is.</dd></div><div class="term"><dt>Scrap</dt><dd>Getting rid of what you do not need at the scrap station, for credits and sometimes upgrade chips.</dd></div><div class="term"><dt>Flawless</dt><dd>A rare, perfect craft of a droid. The first of each droid adds 1% to your base earnings for good. 15 different ones unlock the Flawless paint, 50 the Super Flawless paint. Yours are under Collection, Flawless.</dd></div><div class="term"><dt>Droidex</dt><dd>The game's collection book. It shows which droids you have found in each version and pays a bonus for full sets.</dd></div></dl></div>
 <div class="tgroup"><h3>Starting over for more</h3><dl><div class="term"><dt>Rebirth</dt><dd>Start over with a higher rank. It costs credits and certain droids, and gives a better multiplier and often a new work slot.</dd></div><div class="term"><dt>Rank</dt><dd>How many rebirths you have done in this run.</dd></div><div class="term"><dt>Rebirth path</dt><dd>The list of droids your rebirths ask for. There are six, and each super rebirth moves you to another.</dd></div><div class="term"><dt>Super rebirth</dt><dd>Start again from rank 0 in return for Nova Crystals and a lasting boost. Possible from rank 12.</dd></div><div class="term"><dt>Nova Crystals</dt><dd>What super rebirths pay, and ordinary rebirths from rank 20. You spend them in the Nova Shop.</dd></div><div class="term"><dt>Nova Shop</dt><dd>Upgrades that stay with you after a rebirth or super rebirth.</dd></div></dl></div>
 <div class="tgroup"><h3>Kyber, events and jobs</h3><dl><div class="term"><dt>Kyber activation</dt><dd>Huyang gives a Kyber droid a random colour, which raises its income a lot. You can roll again for another colour.</dd></div><div class="term"><dt>Kyber crystals</dt><dd>What an activation costs.</dd></div><div class="term"><dt>Event</dt><dd>A limited time with a boost or a goal, such as Red Kyber. The app shows it at the top of the page.</dd></div><div class="term"><dt>Surge</dt><dd>An event where one version, such as Stellar, appears more often at the Sandcrawler.</dd></div><div class="term"><dt>Contract</dt><dd>A job from the contract board with a reward when you turn it in. It has a time limit.</dd></div></dl></div>
 <div class="tgroup"><h3>Words this app uses</h3><dl><div class="term"><dt>Suggested change</dt><dd>A swap that would raise your income, with where to find both droids.</dd></div><div class="term"><dt>Plain income</dt><dd>What a droid makes before your multiplier and bonuses. The droid chart uses this, so droids compare fairly.</dd></div><div class="term"><dt>Rating S to D</dt><dd>How much a droid makes, on one scale for all. S is the best.</dd></div><div class="term"><dt>Rescan</dt><dd>Ask the app to check one area again. It tells you what to open in the game.</dd></div></dl></div>
 </div><p class="dim" id="gnone" role="status" hidden>No term matches.</p></section>
 </div>
-<div role="tabpanel" id="p-set" aria-labelledby="t-set" hidden>
+</div>
+<div role="tabpanel" class="group" id="g-set" aria-labelledby="m-set" hidden>
+<div class="leaf" id="p-set" hidden>
 <section class="card"><h2>Settings</h2><form class="row" id="setform">
 <label>Rebirths done <input type="number" id="reb_n" min="0" max="99"></label>
 <label>Rebirth path <select id="path"><option>1<option>2<option>3<option>4<option>5<option>6</select></label>
@@ -277,6 +316,7 @@ button,select,input{background:#142031;border-radius:3px}button:hover{box-shadow
 <button>Save settings</button></form><p class="dim">The app reads these from the game. Slots are worked out from your rebirths; change one only if your base differs.</p></section>
 <section class="card"><h2>Stop the app</h2><p class="dim">Closing this page does not stop the app: it goes on reading your game, so its list stays right. Stop it here when you are done playing. The desktop icon starts it again.</p><button type="button" id="quit">Stop the app</button></section>
 <section class="card"><h2>Following your buttons</h2><p class="dim">When you close a droid's panel, the app looks which button your mouse was on, and so guesses where the droid went. It uses a button only after its guesses have proved right at least 3 times. It never reads clicks or keys. Companion and Swap need no guess: the game shows your companions' names, and the old one takes the place of the new one.</p><div id="presses"></div></section>
+</div>
 </div>
 </main><script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -391,13 +431,21 @@ function events(e){
  $('events').hidden=!e.now.length&&!e.past.length;$('events').classList.toggle('banner',!!e.now.length);
  $('events').innerHTML=(e.now.length?`<h2>Happening now</h2>${e.now.map(v=>`<div class="ev"><b>${esc(v.name)} event</b><span class="num">${clock(v.left)} left</span>${v.left>3600?`<span class="dim">ends ${at(v.ends)}</span>`:''}${v.boost?`<span>${v.boost}x boost</span>`:''}${v.goal?`<span>Kyber droids crafted: ${v.goal[0]} of ${v.goal[1]}</span>`:''}</div>${v.note||v.after?`<div class="dim">${esc(v.note)}${v.after?` Your ${S.multiplier}x multiplier includes the ${v.boost}x boost, so expect about ${v.after.toFixed(1)}x once it ends.`:''}</div>`:''}`).join('')}`:'<h2>No event right now</h2>')
   +(e.past.length?`<div class="dim">Earlier: ${e.past.map(p=>`${esc(p.name)} (${at(p.at)})`).join(', ')}</div>`:'')}
-const TABS=[...document.querySelectorAll('.tabs button')];
+const TABS=[...document.querySelectorAll('.tabs button')],SUBS=[...document.querySelectorAll('.subs button')],LEAVES=[...document.querySelectorAll('.leaf')],lastSub={};
+const OLD={mine:'work',plan:'get'}; /* names of earlier layouts, as a browser may remember them */
+/* Opens a page by its own name or its group's; a group opens on the page you last had there. */
 function tab(k,go){
- if(!TABS.some(b=>b.id=='t-'+k))k='now';
- for(const b of TABS){const on=b.id=='t-'+k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('p-'+b.id.slice(2)).hidden=!on;if(on&&go)b.focus()}
+ k=OLD[k]||k;if($('g-'+k)&&!$('p-'+k))k=lastSub[k]||$('g-'+k).querySelector('.leaf').id.slice(2);
+ if(!$('p-'+k))k='now';
+ const leaf=$('p-'+k),group=leaf.closest('.group').id.slice(2);lastSub[group]=k;
+ for(const p of LEAVES)p.hidden=p!=leaf;
+ for(const b of TABS){const on=b.id=='m-'+group;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('g-'+b.id.slice(2)).hidden=!on;if(on&&go===true)b.focus({preventScroll:true})}
+ for(const b of SUBS){const on=b.id=='t-'+k,own=b.closest('.group').id=='g-'+group;if(own){b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&go=='sub')b.focus({preventScroll:true})}}
  try{localStorage.setItem('tab',k)}catch{}
- const bar=document.querySelector('.tabs'),y=$('p-'+k).getBoundingClientRect().top-bar.offsetHeight-16;if(go!==undefined&&y<0)scrollBy(0,y)}
-TABS.forEach((b,i)=>{b.onclick=()=>tab(b.id.slice(2),true);b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();tab(TABS[(i+d+TABS.length)%TABS.length].id.slice(2),true)}}});
+ const bar=document.querySelector('.tabs'),y=$('g-'+group).getBoundingClientRect().top-bar.offsetHeight-16;if(go!==undefined&&y<0)scrollBy(0,y)}
+/* Opens the page that holds this card, and scrolls to the card. */
+function reveal(id,page){const e=$(id),leaf=e?.closest('.leaf');if(leaf||!e)tab(leaf?leaf.id.slice(2):page,true);const c=e?.closest('.card')||$('p-'+page);if(c)scrollTo(0,c.getBoundingClientRect().top+scrollY-document.querySelector('.tabs').offsetHeight-12)}
+for(const [list,go] of [[TABS,true],...[...document.querySelectorAll('.subs')].map(s=>[[...s.children],'sub'])])list.forEach((b,i)=>{b.onclick=()=>tab(b.id.slice(2),go);b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();tab(list[(i+d+list.length)%list.length].id.slice(2),go)}}});
 let first='now';try{first=localStorage.getItem('tab')||first}catch{}tab(first);
 const SPOTS=['conveyor','protocol','chips','worker','astromech','battle','lounge'];
 let order=SPOTS,moving=false,picked=null;try{const o=JSON.parse(localStorage.getItem('map'));if(o?.length==SPOTS.length&&SPOTS.every(k=>o.includes(k)))order=o}catch{}
@@ -584,7 +632,7 @@ function missing(){
   return `<li class="s pic1">${face({name:x.name,variant:V[x.gives]},x.r.type,1)}<div><span class="tag ${tag[0]}">${tag[1]}</span> <b>${esc(x.name)}</b> ${tint(x.r.rarity)}${x.gaps.length?` <span class="dim">${x.cost==null?'price not known':`costs ${n(x.cost)}`}</span>`:''}${x.sure?'':' <span class="dim">(probably missing)</span>'}
   <ol class="how">${x.use.map(d=>`<li>Use your <b>${full(d)}</b>: ${S.saves?.[d.id]&&spend(d)<3?'but a rebirth needs it, so get another one first':spot[d.status]||'it is resting'}.</li>`).join('')}${x.gaps.map(g=>{const p=price(g.r);return `<li>${g.own&&g.n==1?`Upgrade your <b>${tier(g.own)}</b>, or buy`:'Buy'} ${g.n>1?g.n+' x ':''}<b>${esc(g.r.name)}</b>${ver}${p?`, ${n(p)}${g.n>1?' each':''}`:''}.</li>`}).join('')}<li>Put all three in the Fusion Tank. You get a ${x.gives?tint(V[x.gives]):'plain'} ${esc(x.name)}.</li></ol>${x.serve.length?`<div class="dim">It would also count for ${x.serve.join(', ')}.</div>`:''}</div></li>`};
  const all=C.fusions.length,un=list.filter(x=>!x.sure).length,known=Object.keys(sure).length;
- put('fmtop',!known?'The app does not know yet which ones you made. Press <b>Scan my Droidex</b> on the Droidex tab and go through its pages. Until then, this lists them all.':!list.length?'<b class="gain">None. You have made all of them.</b>':`You have made <b>${all-list.length} of ${all}</b>${pick?` in ${pick=='Default'?'the plain version':tint(pick)}`:''}. The easiest ones are on top.${un?` For ${un} the Droidex scan could not tell for sure, so ${un>1?'they are':'it is'} marked as probably missing.`:''}`);
+ put('fmtop',!known?'The app does not know yet which ones you made. Press <b>Scan my Droidex</b> under Collection, Droidex, and go through its pages. Until then, this lists them all.':!list.length?'<b class="gain">None. You have made all of them.</b>':`You have made <b>${all-list.length} of ${all}</b>${pick?` in ${pick=='Default'?'the plain version':tint(pick)}`:''}. The easiest ones are on top.${un?` For ${un} the Droidex scan could not tell for sure, so ${un>1?'they are':'it is'} marked as probably missing.`:''}`);
  put('fmlist',(fmMore?list:list.slice(0,5)).map(row).join(''));
  $('fmall').hidden=list.length<6;$('fmall').textContent=fmMore?'Show only the easiest 5':`Show all ${list.length}`}
 $('fmall').onclick=()=>{fmMore=!fmMore;missing()};
@@ -643,10 +691,14 @@ function bell(all){
  put('todolist',list.map(x=>`<li class="s"><span class="lvl ${x.level}">${x.level=='now'?'Do now':'Soon'}</span><div>${x.droids[0]?.type?ico(x.droids[0].type):''}<b>${name(x)}</b></div><div class="dim">${esc(x.why)}${x.at?` <b>Where:</b> ${where({...x.at,ago:Math.floor(x.at.ago/60)*60})}.`:''}</div><div class="row"><button type="button" data-tab="${x.tab}" data-to="${x.to}">Show me</button><button type="button" data-hide="${esc(x.key)}">Hide</button></div></li>`).join('')||'<li class="dim">Nothing needs changing right now.</li>');
  const n=all.length-list.length;$('unhide').hidden=!n;$('unhide').textContent=`Show ${n} hidden`}
 $('quit').onclick=()=>post('quit',{});
+const openmenu=on=>{$('menulist').hidden=!on;$('menu').setAttribute('aria-expanded',on)};
+$('menu').onclick=()=>openmenu($('menulist').hidden);$('menulist').onclick=e=>{if(e.target.closest('button')){openmenu(false);$('menu').focus()}};
+document.addEventListener('click',e=>{if(!e.target.closest('#menubox'))openmenu(false)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('menulist').hidden){openmenu(false);$('menu').focus()}});
 const openbell=on=>{$('todo').hidden=!on;$('bell').setAttribute('aria-expanded',on)};
 const hide=l=>{hid=l.slice(-60);localStorage.hid=JSON.stringify(hid);$('bell').focus();bell(S.todo||[])};
 $('bell').onclick=()=>openbell($('todo').hidden);$('unhide').onclick=()=>hide([]);
-$('todolist').onclick=e=>{const d=e.target.dataset;if(d.hide)hide([...hid,d.hide]);if(d.tab){openbell(false);tab(d.tab,true);const c=$(d.to)?.closest('.card');if(c)scrollTo(0,c.getBoundingClientRect().top+scrollY-64);else $('t-'+d.tab).parentNode.nextElementSibling.scrollIntoView()}};
+$('todolist').onclick=e=>{const d=e.target.dataset;if(d.hide)hide([...hid,d.hide]);if(d.tab){openbell(false);reveal(d.to,d.tab)}};
 document.addEventListener('click',e=>{if(e.target.isConnected&&!e.target.closest('#bellbox'))openbell(false)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('todo').hidden){openbell(false);$('bell').focus()}});
 const BTN={WORK:'Work',LOUNGE:'Lounge',RETURN:'Return'};
@@ -667,7 +719,7 @@ function deciding(w){
  const to=(a&&a.tab||'').split(' ');
  put('decide',`<div class="head"><h2>${a?'What to do':'Scanning'}</h2><button type="button" data-x="1">${ask?'Cancel':'Close'}</button></div>${ask&&wait?`<p>${wait}</p>`:''}${a?`<p class="dim">${a.opened!=null?`The droid you opened ${t(a.opened)} ago, until the game shows.`:`Scanned ${a.ago<60?'just now':t(a.ago)+' ago'}.`}</p><ul>${a.cards.map(x=>`<li class="s pic1">${face(x,x.type,1)}<div><span class="tag ${DO[x.do]}">${esc(x.title)}</span> <b>${x.unread?esc(x.name):full(x)}</b>${x.gain?` <span class="gain">+${n(x.gain)}/s</span>`:x.value?` <span class="dim">${n(x.value)}/s</span>`:''}${x.price?` <span class="dim">costs ${n(x.price)}</span>`:''}<div class="dim">${esc(x.why)}</div></div></li>`).join('')}</ul>${a.note?`<p>${esc(a.note)}</p>`:''}${a.tab?`<button type="button" data-tab="${to[0]}" data-to="${to[1]||''}">Show me</button>`:''}`:''}`)}
 $('ask').onclick=async()=>{$('ask').blur();await post('decide',{on:true});$('decide').scrollIntoView({block:'nearest'})};
-$('decide').onclick=e=>{const d=e.target.dataset;if(d.x){e.target.blur();post('decide',{on:false})}if(d.tab){e.target.blur();tab(d.tab,true);$(d.to)?.closest('.card').scrollIntoView()}};
+$('decide').onclick=e=>{const d=e.target.dataset;if(d.x){e.target.blur();post('decide',{on:false})}if(d.tab){e.target.blur();reveal(d.to,d.tab)}};
 function arrival(a){
  $('alert').hidden=!a;
  put('alert',a?`<h2>On the conveyor now</h2><div class="ev">${ico(a.type)}<b>${a.variant?full(a):esc(a.name)}</b><span>${a.need=='Default'?'any version':esc(a.need)} needed for rebirth ${a.rank}</span></div>${a.maybe?'<div class="dim">You may still have one in your lounge, so check before buying.</div>':''}`:'')}
@@ -675,12 +727,12 @@ function draw(){
  const w=S.watcher;$('status').textContent=w?w.status+(w.seconds&&w.status=='Reading the game'?` (${w.seconds.toFixed(1)} s per look${w.card?', on the graphics card':''})`:''):'Screen reading is off';
  const away=S.place.at=='other';$('place').hidden=!away;$('visit').hidden=away||S.scanning;$('placewhy').textContent=S.place.said?'Nothing you see or open here changes your list. That ends by itself when the app sees your own droids again.':'The droids at work here are not yours, so their numbers do not change your list.';
  if(!away&&S.place.at=='mine'&&w&&w.status=='Reading the game')$('status').textContent+=' · in your base';
- $('pause').hidden=!w;$('pause').textContent=w&&w.paused?'Resume reading':'Pause reading';
- $('walk').hidden=!w;if(w){$('walk').textContent=w.walk?'Stop recording':'Record my walk';$('walkbox').hidden=!w.walk&&!w.pictures;$('walktext').textContent=w.walk=='ready'?'Go back to Fortnite and walk through all your sections. Recording starts by itself and stops when you leave the game, or after 2 minutes. Your list then fills itself in.':w.walk?`Recording your walk, ${w.pictures} pictures waiting.`:`Reading your walk, ${w.pictures} pictures left.`}
+ $('pause').hidden=!w;$('resume').hidden=!(w&&w.paused);$('pause').textContent=w&&w.paused?'Resume reading':'Pause reading';
+ $('walk').hidden=!w;if(w){$('walk').textContent=w.walk?'Stop recording':'Record my walk';$('walkbox').hidden=!w.walk&&!w.pictures;$('walkstop').hidden=!w.walk;$('walktext').textContent=w.walk=='ready'?'Go back to Fortnite and walk through all your sections. Recording starts by itself and stops when you leave the game, or after 2 minutes. Your list then fills itself in.':w.walk?`Recording your walk, ${w.pictures} pictures waiting.`:`Reading your walk, ${w.pictures} pictures left.`}
  $('scan').hidden=S.scanning;$('scanbox').hidden=!S.scanning;$('scancount').textContent=S.droids.length+' found'+(S.missed?`, ${S.missed} unreadable (open those again)`:'')+(S.watcher&&S.watcher.queue?`, ${S.watcher.queue} still being read`:'');
  const k=S.check,kn=S.known,few=k.state!='ok'&&kn&&kn.all-kn.listed>1,busy=w&&(w.walk||w.pictures)||S.scanning;$('check').hidden=busy||k.state=='unknown'&&!few;$('check').classList.toggle('banner',k.state=='changed'&&!few);
- $('check').innerHTML=few?`<div class="known"><b>The app knows ${kn.listed} of your ${kn.all} droids at work${kn.share==null?'':`, ${Math.round(kn.share*100)}% of their income`}.</b><div class="bar" role="img" aria-label="${kn.listed} of ${kn.all} known"><i style="width:${100*kn.listed/kn.all}%"></i></div></div><span class="dim">Play on: it adds the others as you walk past them. For one it keeps missing, stand still in front of it or open its panel.</span>`:k.state=='ok'?'<b class="gain">Your list adds up to what your base earns.</b> <span class="dim">'+(kn&&kn.all>kn.listed?`${kn.all-kn.listed} of your ${kn.all} droids at work ${kn.all-kn.listed>1?'are':'is'} not on it. They add nothing to that total, so they are probably Iconics${kn.iconics.length?': check '+kn.iconics.map(esc).join(' and '):''}.`:'No walk needed.')+' When you swap a droid, open the panel of the old one and the new one; the app does the rest.</span>':k.state=='waiting'?'<b>Your base just changed.</b> <span class="dim">Look at one of your Iconic droids for a few seconds, so the app can check it.</span>':k.look?.length?`<b>${k.look.length>1?'One of these':'This one'} has probably moved.</b> <span class="dim">Your base earns ${n(Math.abs(k.gap))}/s ${k.gap>0?'more':'less'} than your list explains, before multipliers. ${k.look.some(d=>d.fits)?'That is about what each of these earns.':'These were not seen for the longest.'} Open their panels, one at a time, until this note goes away.</span><ul>${k.look.map(d=>`<li class="s">${ico(d.type)}<b>${full(d)}</b> <span class="dim">${where({...d.at,ago:Math.floor(d.at.ago/60)*60})}</span></li>`).join('')}</ul>`:`<b>Something changed: take a quick walk.</b> <span class="dim">Your base earns ${n(Math.abs(k.gap))}/s ${k.gap>0?'more':'less'} than your list explains, before multipliers. Press Record my walk.</span>`;
- $('walk').classList.toggle('go',k.state=='changed'&&!k.look?.length||k.state=='unknown');
+ $('checktext').innerHTML=few?`<div class="known"><b>The app knows ${kn.listed} of your ${kn.all} droids at work${kn.share==null?'':`, ${Math.round(kn.share*100)}% of their income`}.</b><div class="bar" role="img" aria-label="${kn.listed} of ${kn.all} known"><i style="width:${100*kn.listed/kn.all}%"></i></div></div><span class="dim">Play on: it adds the others as you walk past them. For one it keeps missing, stand still in front of it or open its panel.</span>`:k.state=='ok'?'<b class="gain">Your list adds up to what your base earns.</b> <span class="dim">'+(kn&&kn.all>kn.listed?`${kn.all-kn.listed} of your ${kn.all} droids at work ${kn.all-kn.listed>1?'are':'is'} not on it. They add nothing to that total, so they are probably Iconics${kn.iconics.length?': check '+kn.iconics.map(esc).join(' and '):''}.`:'No walk needed.')+' When you swap a droid, open the panel of the old one and the new one; the app does the rest.</span>':k.state=='waiting'?'<b>Your base just changed.</b> <span class="dim">Look at one of your Iconic droids for a few seconds, so the app can check it.</span>':k.look?.length?`<b>${k.look.length>1?'One of these':'This one'} has probably moved.</b> <span class="dim">Your base earns ${n(Math.abs(k.gap))}/s ${k.gap>0?'more':'less'} than your list explains, before multipliers. ${k.look.some(d=>d.fits)?'That is about what each of these earns.':'These were not seen for the longest.'} Open their panels, one at a time, until this note goes away.</span><ul>${k.look.map(d=>`<li class="s">${ico(d.type)}<b>${full(d)}</b> <span class="dim">${where({...d.at,ago:Math.floor(d.at.ago/60)*60})}</span></li>`).join('')}</ul>`:`<b>Something changed: take a quick walk.</b> <span class="dim">Your base earns ${n(Math.abs(k.gap))}/s ${k.gap>0?'more':'less'} than your list explains, before multipliers. The app reads it as you go.</span>`;
+ $('walknow').hidden=!w||!(k.state=='changed'&&!k.look?.length||k.state=='unknown');
  $('unlisted').hidden=!S.unlisted.length||S.check.state!='changed'&&S.check.state!='unknown'||(w&&(w.walk||w.pictures));const uk=JSON.stringify(S.unlisted);if(uk!=lastU){lastU=uk;$('unl').innerHTML=S.unlisted.map(u=>`<li class="s row" data-k="${esc(u.key)}"><span>${u.missing>1?u.missing+' × ':''}${u.income?n(u.income)+'/s':'On a mission'}</span>${u.options.map(o=>`<button data-n="${esc(o.name)}" data-v="${o.variant}" style="border-color:var(--${o.type})">Add ${full(o)}</button>`).join('')}<button data-x="1">Not mine</button></li>`).join('')}
  const ik=JSON.stringify(S.iconics);if(ik!=lastI){lastI=ik;$('icons').innerHTML=S.iconics.map(d=>`<label><input type="checkbox" data-n="${esc(d.name)}"${d.working?' checked':''}>${esc(d.name)} (${d.percent}%)</label>`).join('')}
  $('unlcount').hidden=$('unlisted').hidden;$('unlcount').textContent=S.unlisted.length+' new';events(S.events);deciding(w);arrival(S.alert);saving();selling(S.resting);if(S.presses)pressing(S.presses);bell(S.todo||[]);chart();missing();fuse();ranks();flawless();dex();upgrades(S.upgrades);scrap(S.scrap);chipStation(S.chip_station);guide();$('alerts').checked=S.alerts_on;
@@ -713,11 +765,11 @@ function draw(){
 }
 let page;
 async function load(){try{S=await(await fetch('/api/state')).json();page??=S.page;if(page!=S.page&&!document.activeElement.matches('input,select'))return location.reload();draw()}catch(e){$('status').textContent='The tracker is not running. Start it with the desktop icon.'}}
-$('walk').onclick=()=>post('walk',{on:!S.watcher.walk});$('scan').onclick=()=>post('scan',{on:true});$('scandone').onclick=()=>post('scan',{on:false});$('scancancel').onclick=()=>post('scan',{on:false,keep:false});
+$('walk').onclick=$('walknow').onclick=$('walkstop').onclick=()=>post('walk',{on:!S.watcher.walk});$('scan').onclick=()=>post('scan',{on:true});$('scandone').onclick=()=>post('scan',{on:false});$('scancancel').onclick=()=>post('scan',{on:false,keep:false});
 document.addEventListener('click',async e=>{const b=e.target.closest('.re');if(b?.dataset.twin)return post('rescan',{do:'twin',id:b.dataset.twin});if(b){await post('rescan',{do:'start',area:b.dataset.re});$('rebox').scrollIntoView({block:'nearest'})}});
 $('rebtns').onclick=e=>{const d=e.target.dataset.do;if(d)post('rescan',{do:d,ids:[...$('relist').querySelectorAll('input:checked')].map(x=>x.value)})};
 $('visit').onclick=()=>post('place',{at:'other'});$('home').onclick=()=>post('place',{at:'mine'});
-$('pause').onclick=()=>post('pause',{on:!S.watcher.paused});
+$('pause').onclick=$('resume').onclick=()=>post('pause',{on:!S.watcher.paused});
 $('stations').onchange=e=>{const x=e.target;$('stations').dataset.h='';x.blur();post('station',{id:x.closest('tr').dataset.id,station:x.value})};
 $('icons').onchange=e=>post('iconic',{name:e.target.dataset.n,on:e.target.checked});
 $('unl').onclick=e=>{const b=e.target,k=b.closest('li')?.dataset.k;if(b.dataset.x)post('unlisted',{key:k,dismiss:true});else if(b.dataset.n)post('unlisted',{key:k,name:b.dataset.n,variant:b.dataset.v})};

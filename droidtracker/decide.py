@@ -71,7 +71,7 @@ def _yours(t, p, moves):
     rest = t.lounge_advice(moves)
     row = next((r for r in rest["companions"] + rest["droids"] if r["id"] == d["id"]), None)
     if not row or not row["do"]:
-        return _card(d, "check", "Check first", ["Your lounge can't hold all the droids on the list. Rescan the lounge on the My droids tab, then scan this one again."])
+        return _card(d, "check", "Check first", ["Your lounge can't hold all the droids on the list. Rescan the lounge under My base, then scan this one again."])
     title = {"work": "Put it to work", "keep": "Keep it", "check": "Check first", "sell": "You can sell it"}[row["do"]]
     up = next((r for r in t.upgrades(moves)["rows"] if r["id"] == d["id"]), None)
     more = f"{'But keep' if row['do'] == 'sell' else 'You could also keep'} it if you want to upgrade it: as {up['to']} it would beat your weakest {d['type']} droid at work, for {up['chips']:,} chips." if up and row["do"] != "work" else ""
@@ -138,9 +138,9 @@ def decide(t, frame):
         answer = lambda cards=(), note="", tab=None: {"cards": list(cards)[:MOST], "note": note, "tab": tab}
         away = t.visiting or t.place == "other"
         if frame.get("dex"):
-            return answer(note="That is your Droidex. What you have and miss is on its tab.", tab="dex")
+            return answer(note="That is your Droidex. What you have and miss is under Collection.", tab="dex dextop")
         if frame.get("nova"):
-            return answer(note="That is the Nova Shop. What to buy is on the Rebirths and shop tab.", tab="plan nova")
+            return answer(note="That is the Nova Shop. What to buy is under Goals.", tab="nova nova")
         if frame.get("rebirth"):
             return answer(note="That is the rebirth screen. What you have and still need is under Next rebirth.", tab="now reb")
         moves, now, p = t.suggestions(), t.clock(), frame.get("panel")

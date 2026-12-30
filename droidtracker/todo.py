@@ -29,7 +29,7 @@ def todo(s):
     plan, best = (s["rebirth_plan"] or [None])[0], s["super"]["best"]
     if s["super"]["ready"] and best is not None and best <= s["rebirths"]:
         add("now", f"super {s['rebirths']}", "Super rebirth now", "Playing on earns fewer Nova Crystals an hour than starting over."
-            + (f" Going on to rebirth {s['super']['best_quick']} only pays if you buy its droids in a high enough version." if (s["super"].get("best_quick") or 0) > best else ""), "plan super")
+            + (f" Going on to rebirth {s['super']['best_quick']} only pays if you buy its droids in a high enough version." if (s["super"].get("best_quick") or 0) > best else ""), "ranks super")
     elif plan:
         rate, short = (s["pay"] or {}).get("rate"), None if s["credits"] is None else plan["credits"] - s["credits"]
         left = None if short is None else 0 if short <= 0 else short / rate if rate else None
@@ -46,7 +46,7 @@ def todo(s):
                 elif n["own"]:
                     add(level, key + "upgrade", f"Upgrade {{0}} to {n['variant']}", f"Rebirth {plan['rank']} needs it. {wait}", "now reb", [n["own"]], n["own"]["at"])
                 else:
-                    add(level, key + "get", "Get {0}", f"Rebirth {plan['rank']} needs it. {wait}", "plan shop", [n])
+                    add(level, key + "get", "Get {0}", f"Rebirth {plan['rank']} needs it. {wait}", "get shop", [n])
 
     for m in s["suggestions"]:
         big = m["gain"] >= SMALL * s["total"]
@@ -70,5 +70,5 @@ def todo(s):
         add("soon", "lounge", "Your lounge is full", f"{n} droid{'s' if n > 1 else ''} in it can be sold. See Droids you can sell.", "now sellcard")
     buy = (s["nova"] or {}).get("buy")
     if buy:
-        add("soon", "nova " + ", ".join(b["name"] for b in buy), "Spend your Nova Crystals", "You can afford " + " and ".join(b["name"] for b in buy) + ".", "plan nova")
+        add("soon", "nova " + ", ".join(b["name"] for b in buy), "Spend your Nova Crystals", "You can afford " + " and ".join(b["name"] for b in buy) + ".", "nova nova")
     return sorted(out, key=lambda r: r["level"] != "now")

@@ -90,7 +90,7 @@ def test_number_over_a_head_other_screens_and_nothing(t):
     d = next(d for d in t.droids if d["name"] == "GONK")
     got = decide(t, {**NONE, "labels": [{"income": d["income"], "bonus": None}]})
     assert [x["name"] for x in got["cards"]] == ["GONK"]
-    assert decide(t, {**NONE, "nova": {"x": 1}})["tab"] == "plan nova"
+    assert decide(t, {**NONE, "nova": {"x": 1}})["tab"] == "nova nova"
     assert "No droid" in decide(t, NONE)["note"]
 
 
