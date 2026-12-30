@@ -144,3 +144,46 @@ def test_droidex_pages_are_caught_first_and_read_later(monkeypatch):
     assert [(g["dex"]["variant"], g["dex"]["have"], g["dex"]["total"], g["dex"]["sets"], g["dex"]["page"], g["dex"]["places"][-2:]) for g in got] == [
         ("Diamond", 62, 470, 12, 1, "SS"), ("Diamond", 62, 470, 12, 2, "SS"), ("Gold", 31, 470, 12, 5, "SS")]
     assert not w.look_dex(reader, Image.new("RGB", (2560, 1440))) and not w.dex_until
+
+
+def test_reads_with_the_processor_when_the_graphics_card_fails(monkeypatch):
+    from droidtracker import screen as s
+    made = []
+
+    def ocr(**options):
+        made.append(options)
+        if options.get("det_use_dml"):
+            raise RuntimeError("no card")
+        return "engine"
+    monkeypatch.setattr(s, "RapidOCR", ocr)
+    monkeypatch.setitem(s.card, "on", True)
+    assert s.make_engine(1) == "engine" and not s.card["on"]
+    s.make_engine(1)
+    assert [bool(m.get("det_use_dml")) for m in made] == [True, False, False]
+
+
+def test_goes_on_with_the_processor_when_the_card_gives_up_while_playing(monkeypatch):
+    import time
+    from types import SimpleNamespace
+    import pytest
+    from droidtracker import screen as s
+    seen = []
+
+    class Done(BaseException):
+        pass
+
+    def step(self, reader, quick, grab):
+        seen.append((s.card["on"], reader))
+        if len(seen) == 1:
+            raise s.ONNXRuntimeError("device removed")
+        raise Done
+    monkeypatch.setitem(s.card, "on", True)
+    monkeypatch.setattr(s, "TextReader", lambda *a: object())
+    monkeypatch.setattr(s, "BeltReader", lambda *a: object())
+    monkeypatch.setattr(s.PanelSpotter, "start", lambda self: None)
+    monkeypatch.setattr(s.DexPages, "start", lambda self: None)
+    monkeypatch.setattr(s.Watcher, "step", step)
+    monkeypatch.setattr(time, "sleep", lambda t: None)
+    with pytest.raises(Done):
+        s.Watcher(SimpleNamespace(finish_walk=lambda: None)).run()
+    assert [on for on, _ in seen] == [True, False] and seen[0][1] is not seen[1][1]

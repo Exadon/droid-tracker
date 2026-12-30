@@ -102,7 +102,7 @@ def make_server(tracker, watcher, port):
                 s["todo"] = todo(s)
                 s["page"] = PAGE.stat().st_mtime_ns // 10**6  # open pages reload themselves when this changes
                 s["watcher"] = {"status": watcher.status, "seconds": watcher.quick_seconds or watcher.seconds,
-                                "paused": watcher.paused, "belt": [watcher.quick_seconds, watcher.looks], "queue": watcher.queue.qsize(),
+                                "paused": watcher.paused, "card": watcher.card["on"], "belt": [watcher.quick_seconds, watcher.looks], "queue": watcher.queue.qsize(),
                                 "walk": watcher.walk, "pictures": len(watcher.pictures),
                                 "dex": [watcher.pages.queue.qsize(), watcher.dex_odd]} if watcher else None
                 return self.send(200, json.dumps(s).encode())

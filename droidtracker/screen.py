@@ -14,9 +14,10 @@ from types import SimpleNamespace
 
 import mss
 import numpy as np
+import onnxruntime
 from PIL import Image, ImageOps
 from rapidocr_onnxruntime import RapidOCR
-from rapidocr_onnxruntime.utils.infer_engine import OrtInferSession
+from rapidocr_onnxruntime.utils.infer_engine import ONNXRuntimeError, OrtInferSession
 
 from . import catalog as c
 from .dex import colourful, read_places
@@ -101,6 +102,21 @@ def _calm_options(config):
 OrtInferSession._init_sess_opts = staticmethod(_calm_options)
 
 
+# Read on the graphics card where that works: four times as fast as one processor core, and in a test during play it cost
+# the game 1.5 ms a frame instead of 5 (December 2026). The texts are the same.
+card = {"on": "DmlExecutionProvider" in onnxruntime.get_available_providers()}
+
+
+def make_engine(threads, **options):
+    options.update(intra_op_num_threads=threads, rec_img_shape=[3, 48, 160])  # as accurate here as the usual 320, and faster
+    if card["on"]:
+        try:
+            return RapidOCR(det_use_dml=True, rec_use_dml=True, **options)
+        except Exception:  # no fitting card or driver
+            card["on"] = False
+    return RapidOCR(**options)
+
+
 def useful(x, y, shape):
     """Not Fortnite's line of frame times at the top, nor the sentences of missions and rewards (shape: width to height)."""
     sentence = shape > 11 and (x > 0.55 and 0.68 < y < 0.85 or x < 0.2 and 0.45 < y < 0.72)
@@ -109,7 +125,7 @@ def useful(x, y, shape):
 
 class TextReader:
     def __init__(self, threads=1):
-        self.engine = RapidOCR(intra_op_num_threads=threads, rec_img_shape=[3, 48, 160])  # as accurate here as the usual 320, and faster
+        self.engine = make_engine(threads)
 
     def boxes(self, image, keep_size=False, everything=True):
         """everything=False skips what the app has no use for. Reading takes nearly all of the time, by the letter."""
@@ -214,10 +230,16 @@ class DexPages(threading.Thread):
     def run(self):
         while True:
             item = self.queue.get()
-            try:
-                self.read(*item)
-            except Exception as e:
-                self.watcher.status = f"Problem reading the Droidex: {e}"
+            for _ in range(2):  # once more on the processor if the graphics card gave up
+                try:
+                    self.read(*item)
+                except ONNXRuntimeError as e:
+                    self.reader, card["on"] = None, False
+                    self.watcher.status = f"Problem reading the Droidex: {e}"
+                    continue
+                except Exception as e:
+                    self.watcher.status = f"Problem reading the Droidex: {e}"
+                break
 
     def read(self, start, size, places, sheet, back):
         self.reader = self.reader or TextReader(2)
@@ -244,7 +266,7 @@ class BeltReader:
     reading it is slow, so this reads just the short pieces, and the rest only once a name matches."""
 
     def __init__(self, threads=1):
-        self.engine = RapidOCR(intra_op_num_threads=threads, det_limit_side_len=256, rec_img_shape=[3, 48, 160])
+        self.engine = make_engine(threads, det_limit_side_len=256)
 
     def find(self, picture, area, width=WIDTH):
         """Text pieces in part of a picture of the whole screen, as (x, y, height, pixels). width: how sharp to look."""
@@ -395,11 +417,11 @@ WALK_WIDTH = 1820  # the reader would enlarge a smaller picture to this anyway
 
 
 STILL = 4  # how little the small picture may change (of 255) while you stand still or have a menu open
-FULL_EVERY = 12  # seconds between full looks while you move around; stopping or opening a menu brings one right away
+FULL_EVERY = {True: 6, False: 12}  # seconds between full looks while you move around, with the graphics card and without; stopping or opening a menu brings one right away
 
 
 class Watcher(threading.Thread):
-    """All reading happens in this one thread, one thing at a time and on one core. Reading on several cores
+    """All reading happens in this one thread, one thing at a time, on the graphics card or one core. Reading on several cores
     nearly doubled the game's frame time (18 to 34 ms, December 2026)."""
 
     def __init__(self, tracker, pause=0.3, log=None):
@@ -409,7 +431,7 @@ class Watcher(threading.Thread):
         self.walk = None  # None, "ready" (starts when the game is in front) or "recording"
         self.pictures = collections.deque()  # in memory only, dropped once read
         self.status, self.seconds, self.paused = "Starting", None, False
-        self.spotter = None
+        self.spotter, self.card = None, card
         self.thumb, self.last_full, self.settled = None, 0, False  # the last look, small; was a full look done since you stopped?
         self.quick_seconds, self.looks = None, 0
         self.pages, self.dex_title, self.dex_odd = DexPages(self), None, []
@@ -445,6 +467,9 @@ class Watcher(threading.Thread):
                             self.step(reader, quick, grab)
                 except Exception as e:  # keep watching; show the problem on the dashboard
                     self.status = f"Problem reading the screen: {e}"
+                    if card["on"] and isinstance(e, ONNXRuntimeError):  # say, after the driver was updated or restarted
+                        card["on"] = False
+                        reader, quick = TextReader(), BeltReader()
                     time.sleep(3)
 
     def read_panel(self, reader, shots):
@@ -529,7 +554,7 @@ class Watcher(threading.Thread):
         self.thumb, now = thumb, time.time()
         still = moved < STILL
         self.settled = self.settled and still
-        if now - self.last_full > FULL_EVERY or still and not self.settled and now - self.last_full > 3:
+        if now - self.last_full > FULL_EVERY[card["on"]] or still and not self.settled and now - self.last_full > 3:
             self.last_full, self.settled = now, still
             facts = self.look(reader, image, everything=False)
             if facts.get("dex"):

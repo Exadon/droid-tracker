@@ -631,7 +631,7 @@ function arrival(a){
  $('alert').hidden=!a;
  put('alert',a?`<h2>On the conveyor now</h2><div class="ev">${ico(a.type)}<b>${a.variant?full(a):esc(a.name)}</b><span>${a.need=='Default'?'any version':esc(a.need)} needed for rebirth ${a.rank}</span></div>${a.maybe?'<div class="dim">You may still have one in your lounge, so check before buying.</div>':''}`:'')}
 function draw(){
- const w=S.watcher;$('status').textContent=w?w.status+(w.seconds&&w.status=='Reading the game'?` (${w.seconds.toFixed(1)} s per look)`:''):'Screen reading is off';
+ const w=S.watcher;$('status').textContent=w?w.status+(w.seconds&&w.status=='Reading the game'?` (${w.seconds.toFixed(1)} s per look${w.card?', on the graphics card':''})`:''):'Screen reading is off';
  const away=S.place.at=='other';$('place').hidden=!away;$('visit').hidden=away||S.scanning;$('placewhy').textContent=S.place.said?'Nothing you see or open here changes your list. That ends by itself when the app sees your own droids again.':'The droids at work here are not yours, so their numbers do not change your list.';
  if(!away&&S.place.at=='mine'&&w&&w.status=='Reading the game')$('status').textContent+=' · in your base';
  $('pause').hidden=!w;$('pause').textContent=w&&w.paused?'Resume reading':'Pause reading';
